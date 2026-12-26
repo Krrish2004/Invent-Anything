@@ -1,0 +1,10 @@
+name: Documentation issue
+description: Report unclear, incorrect or missing documentation
+body:
+  - type: textarea
+    id: documentation
+    attributes:
+      label: Documentation and expected result
+      description: Include the page and section, what you expected to learn, and where the instructions fell short.
+    validations:
+      required: true

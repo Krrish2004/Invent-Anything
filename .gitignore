@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.cache/
+coverage/
+.ia/
+.env
+.env.*
+*.log
+*.tsbuildinfo
+*.tgz
+.DS_Store
+/native/windows/build/

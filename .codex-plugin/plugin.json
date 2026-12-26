@@ -1,0 +1,28 @@
+{
+  "name": "ia",
+  "version": "23.0.0",
+  "description": "Plan, build, and verify software with the Invent Anything ledger.",
+  "license": "MIT",
+  "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "Invent Anything",
+    "shortDescription": "Build software in verified pieces",
+    "longDescription": "Plan, build, and verify software with the Invent Anything ledger.",
+    "developerName": "Invent Anything",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use IA to plan an original tool and verify each component.",
+      "Use IA to map the components and dependencies of this workspace.",
+      "Use IA to inspect the ledger and identify the next action."
+    ]
+  },
+  "author": {
+    "name": "Invent Anything"
+  }
+}

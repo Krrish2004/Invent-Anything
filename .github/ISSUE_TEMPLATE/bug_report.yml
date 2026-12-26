@@ -1,0 +1,15 @@
+name: Bug report
+description: Report an issue with the CLI, MCP server or invention workflow
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Expected and observed behavior
+      description: Include the IA version, platform, and the CLI command or MCP tool if known.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproduction and evidence
+      description: Include the smallest useful example or source reference. Say which behavior you observed and which remains unverified. Remove credentials and private project data.

@@ -1,0 +1,12 @@
+{
+  "name": "ia",
+  "version": "23.0.0",
+  "description": "Plan, build, and verify software with the Invent Anything ledger.",
+  "license": "MIT",
+  "skills": "skills",
+  "agents": ".claude/agents",
+  "mcpServers": "mcp.json",
+  "author": {
+    "name": "Invent Anything"
+  }
+}

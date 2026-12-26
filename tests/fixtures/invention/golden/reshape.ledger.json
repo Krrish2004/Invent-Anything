@@ -1,0 +1,53 @@
+{
+  "format": "rea.invention-ledger",
+  "version": 1,
+  "name": "reshape",
+  "revision": 11,
+  "nodes": {
+    "1": {
+      "node_id": "1",
+      "title": "reshape",
+      "goal": "Regroup, swap and reopen",
+      "knowledge": {
+        "what_it_is": "A part",
+        "what_it_does": "Does a thing",
+        "sources": [
+          {
+            "basis": "observed",
+            "reference": "golden"
+          }
+        ]
+      },
+      "decision": {
+        "kind": "split",
+        "glue": "Joins the parts"
+      },
+      "build": null
+    },
+    "1.2": {
+      "node_id": "1.2",
+      "title": "Merged part",
+      "goal": "Left and right merged",
+      "knowledge": {
+        "what_it_is": "A merged part",
+        "what_it_does": "Does both",
+        "sources": [
+          {
+            "basis": "observed",
+            "reference": "golden"
+          }
+        ]
+      },
+      "decision": null,
+      "build": null
+    },
+    "1.1": {
+      "node_id": "1.1",
+      "title": "Third part",
+      "goal": "Do the third",
+      "knowledge": null,
+      "decision": null,
+      "build": null
+    }
+  }
+}

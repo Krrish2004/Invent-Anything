@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ia-local",
+  "owner": {
+    "name": "Invent Anything"
+  },
+  "plugins": [
+    {
+      "name": "ia",
+      "source": "./",
+      "description": "Plan, build, and verify software with the Invent Anything ledger.",
+      "category": "development"
+    }
+  ],
+  "description": "Local Invent Anything plugin for Claude Code."
+}
