@@ -2,19 +2,33 @@
 
 # Invent Anything
 
+[![npm version](https://img.shields.io/npm/v/ia-agents?label=ia-agents)](https://www.npmjs.com/package/ia-agents)
+
 Give Claude Code or Codex a goal, research paper or software requirements specification. **Invent Anything (IA)** keeps the architecture, research evidence, build history and verification results together as the agent works toward a tested product.
 
 [Install](#install) · [Watch the demo](#see-it-work) · [Workflow guide](docs/guides/invention/invent-anything.md) · [Tool Creator](docs/guides/invention/tool-creator.md) · [All documentation](docs/README.md)
 
 ## Install
 
-On Linux, macOS or WSL, start with Bash, curl, Git, tar and Node.js 24.22.1 with npm. Run as your normal user.
+Choose one installation method. Both use Node.js 24.22.1 with npm and include [Reverse Engineer Anything (REA)](https://github.com/morluto/rea), IA’s required research companion.
+
+### Install the CLIs with npm
+
+```sh
+npm install -g ia-agents rea-agents
+```
+
+This installs the latest releases of [ia-agents](https://www.npmjs.com/package/ia-agents) and [rea-agents](https://www.npmjs.com/package/rea-agents). Run `ia mcp doctor --json` to check IA, then [connect both servers](#connect-an-mcp-client) in your coding host.
+
+### Set up Codex and Claude Code automatically
+
+For a new machine, use the source installer on Linux, macOS or WSL. You’ll also need Bash, curl, Git and tar. Run as your normal user.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.sh | bash
 ```
 
-The [installer](install.sh) builds IA and its required dependency [Reverse Engineer Anything (REA)](https://github.com/morluto/rea) from source. It adds both commands, connects both MCP servers and installs their skills for Codex and Claude Code. Restart your terminal and coding host. You need a signed-in coding host to drive the workflow.
+The [installer](install.sh) builds IA from the main branch and REA from a pinned source revision. It adds both commands, connects both MCP servers and installs their skills for Codex and Claude Code. Restart your terminal and coding host. You need a signed-in coding host to drive the workflow.
 
 [Preview changes, choose a host, update or uninstall](docs/installation.md)
 
@@ -30,7 +44,7 @@ For a paper or SRS, supply its path as `source_reference` and set `input_kind` i
 
 [![Watch Pulse go from design to verification](docs/media/demo.gif)](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)
 
-**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · Edited terminal walkthrough of a real Pulse run. The parser and summary module passed integration, all five tests passed, and the CLI returned `{"count":3,"mean":6}`.
+**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · The demo shows a real Pulse run using source version 23.0.0. The first public npm release is [1.0.0](https://www.npmjs.com/package/ia-agents/v/1.0.0). The parser and summary module passed integration, all five tests passed, and the CLI returned `{"count":3,"mean":6}`.
 
 | Architecture at revision 7                                                                                  | Project verification                                                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -67,11 +81,18 @@ ia inspect-invention /absolute/path/to/workspace --view architecture --json
 
 Save `architecture.markdown` as a revisioned snapshot in the project docs. Check `architecture.next` for the next step and `architecture.ready` for structural readiness.
 
-## Connect another client
+## Connect an MCP client
 
-The installer already configures Claude Code and Codex. Other clients can launch `ia` and `rea` as separate stdio servers with the argument `mcp`. Check the IA inventory with `ia mcp doctor --json`.
+The source installer configures Claude Code and Codex automatically. If you installed through npm or use another client, add two stdio servers in your client’s MCP settings.
 
-The single server advertises 22 built-in IA tools, any published local tools, and the `invent_anything` guided prompt. Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
+| Server                    | Command | Arguments |
+| ------------------------- | ------- | --------- |
+| Invent Anything           | `ia`    | `mcp`     |
+| Reverse Engineer Anything | `rea`   | `mcp`     |
+
+Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#verify-the-installation).
+
+The IA server advertises 22 built-in IA tools, any published local tools, and the `invent_anything` guided prompt. Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
 
 ## Local plugins
 
