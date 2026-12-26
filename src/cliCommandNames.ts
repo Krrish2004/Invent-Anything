@@ -1,6 +1,8 @@
 /** Canonical names used by every one-shot CLI command registration. */
 export const CLI_COMMANDS = Object.freeze({
   toolCreator: "tool-creator",
+  torrentFind: "torrent-find",
+  torrentDownload: "torrent-download",
   startInvention: "start-invention",
   proposeInventionTree: "propose-invention-tree",
   recordInventionKnowledge: "record-invention-knowledge",

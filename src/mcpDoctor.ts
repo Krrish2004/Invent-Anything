@@ -4,6 +4,10 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { fileURLToPath } from "node:url";
 
 import { INVENTION_TOOL_CONTRACTS } from "./contracts/invention/inventionToolContracts.js";
+import {
+  TORRENT_DOWNLOAD_TOOL,
+  TORRENT_FIND_TOOL,
+} from "./application/TorrentToolCalls.js";
 import { PROMPT_CONTRACTS } from "./contracts/promptContracts.js";
 import { PRODUCT_IDENTITY } from "./identity.js";
 
@@ -80,6 +84,8 @@ const inspectStdioServer = async () => {
         [
           ...INVENTION_TOOL_CONTRACTS,
           { name: "tool_creator" },
+          TORRENT_FIND_TOOL,
+          TORRENT_DOWNLOAD_TOOL,
           ...(await new ToolRegistry().list(errors)).map((r) => ({
             name: "ia_" + r.id,
           })),

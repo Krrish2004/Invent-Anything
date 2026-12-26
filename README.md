@@ -81,6 +81,8 @@ ia inspect-invention /absolute/path/to/workspace --view architecture --json
 
 Save `architecture.markdown` as a revisioned snapshot in the project docs. Check `architecture.next` for the next step and `architecture.ready` for structural readiness.
 
+For an Internet Archive reference you have permission to acquire, a build from source includes `ia torrent-find search.json` and `ia torrent-download download.json`, also available as the MCP tools `torrent_find` and `torrent_download`. Search sends the query to Internet Archive. Download previews offline by default. Applied downloads use HTTPS web seeds and verify every torrent piece. Verify the item's rights and upstream integrity before inspecting it with REA. [Find and acquire an archival reference](docs/guides/invention/invent-anything.md#find-and-acquire-an-archival-reference).
+
 ## Connect an MCP client
 
 The source installer configures Claude Code and Codex automatically. If you installed through npm or use another client, add two stdio servers in your client’s MCP settings.
@@ -92,7 +94,7 @@ The source installer configures Claude Code and Codex automatically. If you inst
 
 Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#verify-the-installation).
 
-The IA server advertises 22 built-in IA tools, any published local tools, and the `invent_anything` guided prompt. Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
+The source checkout advertises 24 built-in IA tools. The npm release `ia-agents@1.0.0` advertises 22 and predates the two torrent tools. Both advertise any published local tools and the `invent_anything` guided prompt. Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
 
 ## Local plugins
 

@@ -6,6 +6,8 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 const TOOLS = [
   "tool_creator",
+  "torrent_find",
+  "torrent_download",
   "claim_invention_node",
   "decide_invention_node",
   "gather_invention_knowledge",

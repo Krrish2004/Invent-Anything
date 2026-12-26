@@ -6,7 +6,7 @@ For a new product, connect your harness to IA and REA MCP, then start with `arch
 
 The ledger's `complete` phase means the root's recorded build conditions are satisfied. A buildable leaf records a passing test command or a validated pin. A split with `integration: "none"` completes with its upstream nodes. For delivery, the harness checks the original acceptance criteria, confirms architecture and implementation agree, and reports any remaining verification gaps. See the [product contract](../../specs/invention/autonomous-delivery/spec.md#ad-08--completion-is-a-product-claim).
 
-Each tool is also an MCP tool (`start_invention`, `record_invention_knowledge`,
+The shared ledger operations are also MCP tools (`start_invention`, `record_invention_knowledge`,
 `decide_invention_node`, `submit_invention_build`, `inspect_invention`,
 `propose_invention_tree`, `gather_invention_knowledge`, `claim_invention_node`,
 `publish_invention_to_catalog`, `search_invention_catalog`,
@@ -154,6 +154,52 @@ what it does from the exported API and its doc comments (TypeScript/JavaScript,
 Python, Go, Rust), how it works from internal imports and the upstream nodes
 that own them. Sources cite the files as `observed`, with no `evidence_id`.
 `apply: true` records the draft; a source with no files is refused.
+
+## Find and acquire an archival reference
+
+A source build of IA provides the MCP tools `torrent_find` and `torrent_download`.
+They are available from the CLI as `ia torrent-find search.json` and
+`ia torrent-download download.json`. Use them to find software on Internet
+Archive that you have permission to acquire and inspect.
+
+Save the search request as `search.json` or pass the same fields to
+`torrent_find`. `query` is required and `limit` is optional. The search
+sends the query to Internet Archive and returns candidate item identifiers.
+
+```json
+{
+  "query": "open source command line word counter",
+  "limit": 5
+}
+```
+
+Check the selected item's upstream source, license or other rights, and
+available integrity information. Save the download request as
+`download.json` or pass it to `torrent_download`. Set `identifier` to the
+chosen Internet Archive software item identifier and `workspace` to an absolute
+workspace path. `max_bytes` (default 256 MiB) and `timeout_seconds` (default 120)
+are optional.
+
+```json
+{
+  "identifier": "replace-with-authorized-item-id",
+  "workspace": "/absolute/path/to/workspace",
+  "max_bytes": 104857600,
+  "timeout_seconds": 120
+}
+```
+
+The default preview runs offline without writing files. To inspect the torrent before downloading, set `inspect: true`. IA checks the software category and fetches metadata only. Review `entries` and `total_bytes`. Remove `inspect` and pass the returned `info_hash` as `expected_info_hash` to reject changed torrents. Set `apply: true` to
+authorize the download and write its files. IA fetches the item's v1 torrent
+metadata and file bytes using HTTPS web seeds. IA verifies each piece and
+returns the destination directory, the `info_hash`, the `torrent_url`, and
+`files` entries with a path and SHA-256 digest.
+
+Record the item identifier, upstream source, version, license or rights
+information, and file digest as available. Compare the download with a trusted
+upstream checksum or signature when available. Treat the files as untrusted
+data and inspect them with REA. Never auto-run downloaded files. Export the
+resulting REA evidence and cite it in the IA ledger when it informs a decision.
 
 ## Growing a tree
 

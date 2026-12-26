@@ -1,4 +1,5 @@
 import { registerToolCreator } from "./registerToolCreator.js";
+import { registerTorrentTools } from "./registerTorrentTools.js";
 import { parseMcpInputBudget } from "../config/mcpInputBudget.js";
 import {
   parseMcpResponseBudget,
@@ -55,6 +56,7 @@ export const startServer = (): void => {
       );
       const service = createInventionService();
       registerInventionTools(server, service);
+      registerTorrentTools(server);
       await registerToolCreator(server, service);
       for (const prompt of PROMPT_CONTRACTS) {
         server.registerCanonicalPrompt(
