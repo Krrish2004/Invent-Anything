@@ -1,0 +1,7 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+model_auto_compact_token_limit = 400000
+
+[mcp_servers.ia]
+command = "ia"
+args = ["mcp"]

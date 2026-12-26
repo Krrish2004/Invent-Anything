@@ -1,0 +1,31 @@
+# Implementation map
+
+The [product contract](spec.md) defines the objective. The [architecture](../../../architecture/README.md) describes how the host, IA and REA cooperate.
+
+| Stage | Current owner                                      | Durable evidence                                               | Next action                           |
+| ----- | -------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
+| AD-01 | Host and `invent_anything`                         | Source index and acceptance matrix in project docs             | Start or resume the IA ledger         |
+| AD-02 | Host and `inspect_invention` architecture view     | Design rationale and revisioned Markdown                       | Identify unresolved mechanisms        |
+| AD-03 | REA, knowledge and decision tools                  | Bundle, citations, design tree and decisions                   | Research children until grounded      |
+| AD-04 | Tool Creator discovery                             | Node dispositions and dependency plan                          | Reuse or design required tools        |
+| AD-05 | Tool Creator, child ledger, benchmark and registry | Trial files, tests, reports and digest-pinned registry entries | Invoke tools and return to the parent |
+| AD-06 | Coding host, dispatch and submission               | Source, tests, builds and integration results                  | Verify original acceptance criteria   |
+| AD-07 | Host and IA ledger                                 | Revision, open work, blockers and next operation               | Resume independent or reopened work   |
+| AD-08 | Host, project runner and `verify_invention`        | Acceptance matrix, verification, reproducible delivery         | Report actual outcome                 |
+
+## Required project records
+
+Keep these records in the target project's docs. Names may follow that project's conventions. Store generated snapshots separately from authored rationale.
+
+- **Input and acceptance matrix** with requirement ID, original citation, acceptance check, target, owner, status and evidence.
+- **Architecture** with a section for each module's purpose, interface, dependencies, researched analogues, mechanism, evidence, implementation recipe, edge cases and proof of correctness.
+- **Toolset** with each operation, decision to reuse or build, baseline, input corpus, fidelity expectations, budgets, measurements, registry identity and limitations.
+- **Delivery and resume log** with tested revision, commands and results, failures, open work and the next permitted action.
+
+## Integration order
+
+Keep old ledgers readable. Make the architecture-first prompt the route for new research-led projects. Use a separate research session or supplied evidence bundle for each approved reference. Route verified tooling through the same CLI and MCP workflows. Keep the host responsible for inputs and decisions that IA cannot observe. Advance automation by converting those decisions into tested contracts, starting with the outstanding checks below. Do not label an unfinished stage as automated.
+
+See the [verification checklist](tasks.md) and [Tool Creator guide](../../../guides/invention/tool-creator.md).
+
+Use the [project record template](project-record.md) to track a new delivery.

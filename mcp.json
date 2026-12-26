@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ia": {
+      "command": "ia",
+      "args": ["mcp"]
+    }
+  }
+}

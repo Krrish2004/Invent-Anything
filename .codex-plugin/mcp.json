@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ia": {
+      "command": "node",
+      "args": ["./scripts/ia.mjs", "mcp"],
+      "cwd": ".",
+      "startup_timeout_sec": 30
+    }
+  }
+}

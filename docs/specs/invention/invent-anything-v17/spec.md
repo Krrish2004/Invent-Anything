@@ -1,0 +1,24 @@
+# IA v17: tests strong enough for a compiler
+
+The loop's goal is now software of the class of a production compiler, an operating system and GPU drivers, built with IA from Claude Code. The first milestone, chosen by the user, is a compiler. v16 made small runs cheap and reliable (`wc`: $0.03 to $0.05, every run complete), but `wc` has a handful of leaves tested one by one. A compiler is a pipeline (lexer, parser, checker, code generator), and its correctness is end to end: each stage can pass its own tests while the program it produces is wrong. Two things IA lacks for that:
+
+- **End-to-end tests at split nodes.** IA already lets a split declare `integration: "tests"` and get its own build, but the planner brief says to use `"none"` unless the glue needs its own test, and in every real run the planner chose `"none"`.
+- **A reference to compare against.** A compiler is checked by running the programs it compiles and comparing them with a reference (an interpreter, or the same program run another way) over a corpus of inputs. IA has no such runner, so a builder would have to write one per leaf.
+
+## Requirements
+
+- P1. **A differential test runner.** `rea invention-diff --subject <command…> --oracle <command…> --corpus <glob>` (CLI, like `invention-planner`) runs the subject and the oracle on each corpus file (the file path appended, or on stdin with `--stdin`), compares exit codes and stdout, and exits non-zero on the first mismatches, printing for each the file, both outputs (cut to 400 characters) and a one-line diff summary; it prints `N of N cases match` on success. A leaf or split can use it as its `test_command`. No shell; a missing or empty corpus is a failure, not a pass.
+- P2. **Pipelines get end-to-end tests.** The planner brief says that a split whose parts run one after another as stages (a pipeline) needs `integration: "tests"` with an end-to-end test, ideally a differential one. IA splits are binary and a split's children carry only a title and a goal; their dependencies appear later, in their own decisions. So instead of a check when the split is decided, IA reports each split at the root or one level below whose second part depends on its first and that has no end-to-end test, in the `plan_invention` and `invent` limitations, saying to set `integration: "tests"` with the `integration` decide kind. That suits IA's design: IA reports, and Claude Code acts.
+- P3. **The compiler milestone, driven from Claude Code.** With the rea MCP server reconnected to the current build, this Claude Code session uses IA's MCP tools (start, plan, dispatch, verify, survey) to build a compiler for a small typed language (integers, booleans, `let`, functions, `if`, arithmetic and comparison) to JavaScript, with a tree-walking interpreter as the oracle and a corpus of at least 30 programs, checked with `invention-diff`. Findings become the v18 spec.
+
+- P4. **Test-only leaves are refused (found in the compiler run).** The planner split units into an implementation leaf and a tests leaf ("Write typeOf tests", files only `test/checker-expr.test.mjs`). A buildable leaf must implement source files, so the build was refused ("submit at least one source file") on haiku and again on sonnet, every round, for four leaves. A new buildable decision whose planned files are all test files is refused with a reason saying tests go with the code they test; the build-time refusal counts as a decision fault for ledgers that already hold such a leaf; the brief says so.
+- P5. **A leaf may not name another leaf's file (found in the compiler run).** "genProgram in src/codegen.mjs" planned `src/program.mjs`; the builder followed the title, wrote `src/codegen.mjs`, owned by another leaf, and the build was refused ("belongs to another node"). A new buildable decision whose title or interface names a workspace path planned or built by another node is refused, saying to give the leaf its own file that the other module imports.
+- P6. **invent runs while rounds make progress (found in the compiler run).** The 31-node compiler tree stopped after the default 6 rounds while every round was still completing nodes; replans of dependency faults take a round each. The default round limit rises to 20 (the existing maximum); invent still stops at once when a round makes no progress, and the budget still bounds the spend.
+
+## Acceptance
+
+- `invention-diff` tested end to end (matching, mismatching, missing corpus, stdin mode, exit codes).
+- A plan run on a pipeline goal sets `integration: "tests"` on the pipeline split.
+- The compiler milestone reaches `complete` through MCP with every corpus program matching, or its blockers are written down as the v18 spec.
+- IA adopts itself no slower than v16 (95 s, same machine load).
+- The repo gates pass (the Grok verifier failure is accepted).

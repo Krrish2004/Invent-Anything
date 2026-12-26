@@ -1,0 +1,24 @@
+{
+  "name": "ia",
+  "version": "23.0.0",
+  "description": "Plan, build, and verify software with the Invent Anything ledger.",
+  "license": "MIT",
+  "skills": "./skills",
+  "agents": [
+    "./.claude/agents/ia-planner.md",
+    "./.claude/agents/ia-builder.md",
+    "./.claude/agents/ia-verifier.md"
+  ],
+  "mcpServers": {
+    "ia": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/ia.mjs",
+        "mcp"
+      ]
+    }
+  },
+  "author": {
+    "name": "Invent Anything"
+  }
+}

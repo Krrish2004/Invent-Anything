@@ -1,0 +1,12 @@
+{
+  "name": "ia-local",
+  "interface": { "displayName": "Invent Anything (local)" },
+  "plugins": [
+    {
+      "name": "ia",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}
