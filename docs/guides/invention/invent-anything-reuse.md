@@ -1,11 +1,6 @@
 # Invent Anything: reuse before build
 
-This guide extends [Invent Anything](invent-anything.md). Software that already
-does a node's job should not be rebuilt: you do not verify 1+1=2. IA records
-such software as an existing leaf, pins its version, and builds only the glue
-around it. It also lists candidates before you split a node, hands ready leaves
-to a builder command, and runs tests in batches. IA stays model-free: it pins
-and checks, and it never judges whether a package is a good choice.
+Reuse software when its behavior fits the node's requirements. IA can list prior-art candidates, record existing software as an external leaf, and validate its pin. The harness checks feature fit, license and integration behavior, then directs the work needed around the dependency. Use [Tool Creator](tool-creator.md) for reusable agent tools and the [main workflow](invent-anything.md) for product builds.
 
 ## Existing-software leaves
 
@@ -153,7 +148,7 @@ ia configure-invention '{"workspace":"/work/os","apply":true,"builder":{"command
 2). `configure-invention` merges the fields you give into the existing config
 and keeps the rest. Without a builder the dispatch is refused.
 
-Dispatch previews by default. With `apply: true`, for each ready leaf IA:
+Dispatch previews by default. An applied dispatch in an architecture-first workspace requires a ready architecture and any tool prerequisites declared for the workspace. With `apply: true`, for each ready leaf IA:
 
 1. claims the node;
 2. writes its brief to `.ia/briefs/<id>.md`;
@@ -224,6 +219,4 @@ same input (`would_refuse: []`) fails only on what changed in between.
 
 ## Limits
 
-IA pins software; it does not build, test or audit it, and licenses are as you
-record them. Prior art matches words, so read each candidate. The builder and
-tool pins run commands with your permissions. The C import audit recognizes quoted includes in C source and headers.
+Pins confirm the recorded identity of external software. The harness still evaluates its behavior, license and security for the project's use. Prior-art search ranks textual matches, so review each candidate. Builder and tool-pin commands run with your permissions. The C import audit recognizes quoted includes in C source and headers.

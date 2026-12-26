@@ -1,18 +1,10 @@
 # Invent Anything
 
-Invent Anything (IA) is a ledger for building something from a name. You, or
-your agent, supply the reasoning: IA holds the decomposition tree, refuses
-steps that skip the method, measures the files you submit and runs the test
-command itself. Optional planner, builder and reviewer commands can supply decisions, change
-files and review results.
+Invent Anything (IA) gives a coding harness a shared CLI and MCP workflow for designing, building and verifying software. The harness interprets the goal, checks that decisions match the requirements and decides when the product is ready to deliver. IA records the decomposition and evidence, coordinates builders, measures submitted files and runs the requested checks. Optional planner, builder and reviewer commands help carry out those steps.
 
-The method has three steps. Record what a node is, what it does and how it works, each claim
-cited as observed, derived or inferred. Split the goal into exactly two parts,
-again and again, until every leaf is an atomic fact, a buildable unit of at
-most 120 non-blank lines, or blocked by a named constraint. Then build from
-the leaves upward. A buildable leaf is complete when its files fit the limit
-and its test command exits zero. A split node is complete when both children
-are complete and its own test over the glue passes.
+For a new product, connect your harness to IA and REA MCP, then start with `architecture_first: true`. Use REA to study analogous implementations and record what each node is, does and how it works. Label the claims as observed, derived or inferred. Split by responsibility until each leaf is a grounded fact, a buildable unit estimated at up to 120 non-blank lines, or an explicit blocker. Save the architecture before implementation, provision any required tools, then build and integrate from the leaves upward. See the [installation guide](../../installation.md), [architecture workflow](../../architecture/README.md) and [Tool Creator guide](tool-creator.md).
+
+The ledger's `complete` phase means the root's recorded build conditions are satisfied. A buildable leaf records a passing test command or a validated pin. A split with `integration: "none"` completes with its upstream nodes. For delivery, the harness checks the original acceptance criteria, confirms architecture and implementation agree, and reports any remaining verification gaps. See the [product contract](../../specs/invention/autonomous-delivery/spec.md#ad-08--completion-is-a-product-claim).
 
 Each tool is also an MCP tool (`start_invention`, `record_invention_knowledge`,
 `decide_invention_node`, `submit_invention_build`, `inspect_invention`,
@@ -31,12 +23,11 @@ If REA already recovered sources, `propose-invention-tree` with a `source_dir`
 proposes a first decomposition; `apply: true` records it on a fresh invention.
 For code that already exists, `adopt_invention` (below) does the whole tree.
 
-For advice on decisions and sizing, see the [Invent Anything skill](../../../.agents/skills/invent-anything/SKILL.md).
+For advice on decisions and sizing, see the [Invent Anything skill](../../../skills/invent-anything/SKILL.md).
 
 ## Example: a word counter
 
-The goal is a CLI that counts the words of its input. It splits into a counting
-function and a report formatter, joined by a small entry point.
+This manual CLI example demonstrates the ledger operations. The goal is a CLI that counts the words in its input. It splits into a counting function and a report formatter, joined by a small entry point. For grounded research and development with a coding harness, follow the [architecture workflow](../../architecture/README.md).
 
 ### Start
 
@@ -118,19 +109,11 @@ The `diagram` view is a Mermaid flowchart and `history` lists logged events.
 Submit also refuses a build that imports a file owned outside its upstream set
 (`undeclared_dependency`).
 
-When the root reaches `complete`, the phase is `complete` and the root's test
-has run over the finished children. If an upstream build changes, the nodes that
-rest on it are ready to build again.
+In this example, `phase: "complete"` means the recorded root test passed over the finished children. Check the word counter against the original input and output requirements before delivering it. IA marks affected nodes for rebuilding when their upstream build or interface stamps change.
 
 ## Knowledge, order and parallel builders
 
-- **Gather knowledge.** `gather-invention-knowledge` takes a node and either a
-  `target` path (an application, package, binary or archive), an exported
-  `evidence_bundle` or a workspace `source` (see below). For a target IA runs REA's `inspect_artifact` and seals the
-  Evidence in `.ia/evidence/<node>.json`. It drafts what the node is, does and
-  how it works, citing `evidence_id`s, and lists the gaps with REA's suggested
-  next probes. With `apply: true` it records the draft; it refuses an empty
-  bundle.
+- **Gather knowledge.** For the guided workflow, use REA MCP to analyze the reference implementation and export its evidence bundle. `gather-invention-knowledge` can draft a node's knowledge from that bundle, a local `target` such as a binary or archive, or workspace `source` files. The local target path uses IA's built-in artifact inspection and saves evidence to `.ia/evidence/<node>.json`. Review the draft, evidence IDs and suggested probes before applying it. An empty evidence bundle is refused.
 - **Dependency proposals.** `propose-invention-tree` defaults to
   `strategy: "dependency"`: it reads imports (TypeScript/JavaScript, Python, Go,
   Rust), collapses cycles and orders units dependencies-first, so every leaf
@@ -233,7 +216,7 @@ ia survey-invention-tests '{"workspace":"/work/wc","isolate":true}' --json
   script, for example). Test files are never listed, and `.ia/` and
   `node_modules/` are skipped. `"report":"junit"` adds a `junit` string: one
   test case of file digests per built node and one for the event replay. See
-  the [CI recipe](invent-anything-ci.md).
+  the [verification guide](invent-anything-ci.md).
 
 ## Test runner, discovery and mutations
 
@@ -297,7 +280,7 @@ that, and `tidy-invention-tree` switches glue-free splits to
 [growth guide](invent-anything-growth.md) covers them, with impact, HTML and
 digest views, mounts, golden logs and watch.
 
-## Reuse, dispatch and batches (v7)
+## Reuse, dispatch and batched tests
 
 Existing software is a leaf, not something to rebuild. A `buildable` decision
 with `existing: { source, license? }` (`package`, `git`, `tool` or `image`) is
@@ -316,7 +299,7 @@ test-first brief and is submitted with `require_red`. `test_runner.batch` lets
 extend, propose and tidy return `would_refuse`. The
 [reuse guide](invent-anything-reuse.md) covers all of this.
 
-## Building systems (v8)
+## Building systems
 
 A `buildable` or `split` decision may carry `test_command`; `ia
 invention-expect` passes when a long-running program prints what you expect;
@@ -325,7 +308,7 @@ invention-expect` passes when a long-running program prints what you expect;
 survey resumes from `.ia/survey.jsonl`. The
 [systems guide](invent-anything-systems.md) covers them.
 
-## Invent from a name (v9)
+## Invent from a name
 
 `ia invent "<name>" --goal ... --workspace ...` starts, configures, plans with a
 `planner` (the `plan_invention` tool and `plan-invention` command), dispatches builders and verifies, with the
@@ -340,7 +323,7 @@ planner's answers validated by IA's own rules. The
 attempt is retried with `model`. Routing applies to the claude preset only: an explicit
 `command` ignores it. See [Cheaper builders](invent-anything-from-a-name.md#cheaper-builders).
 
-## Cheaper planning (v13)
+## Cheaper planning
 
 `configure_invention` also takes, on the `planner`, `small_model`, `small_depth` (1 to
 16; 3 when unset) and `max_run_usd`, and on the `builder`, `max_run_usd`. A node whose
@@ -352,7 +335,7 @@ the last attempt. Dispatched entries carry `spend_by_model` beside `models`. The
 result has `spend_by_kind: { planner, builder }`. See
 [Cheaper planning](invent-anything-from-a-name.md#cheaper-planning).
 
-## Honest failures (v14)
+## Failure reporting
 
 - **Could not start.** A planner or builder run that ends with no claude result (the
   command is missing, the wrapper failed before claude, or claude exited before it
@@ -372,7 +355,7 @@ result has `spend_by_kind: { planner, builder }`. See
   An empty selection is an ordinary result with a note, not invalid input. A selected
   leaf whose stale upstream is not selected stays in `remaining`.
 
-## Tests that join their leaf (v15)
+## Tests that exercise a leaf
 
 - **Reverify adds new colocated tests.** A colocated test of one of a leaf's files
   (`x.test.ts` beside `x.ts`, and the other test-file forms IA recognises) that exists
@@ -392,7 +375,7 @@ result has `spend_by_kind: { planner, builder }`. See
   builder model, and the `invent` result has `small_model_passes` when the small model
   ran.
 
-## Routing by track record (v16)
+## Routing by track record
 
 - **Builder size limit.** With at least 5 recorded runs of the builder's `small_model`
   in `.ia/costs.json` and at least 80% passed, a leaf up to twice `small_loc` (at most 120) starts on the small model. Under 50% passed, only leaves up to half of `small_loc`
@@ -408,7 +391,7 @@ result has `spend_by_kind: { planner, builder }`. See
 
 See [Cheaper planning](invent-anything-from-a-name.md#cheaper-planning).
 
-## Tests strong enough for a compiler (v17)
+## Compiler and end-to-end tests
 
 - **Differential runner.** `ia invention-diff --subject '["node","out.mjs"]' --oracle
   '["node","oracle.mjs"]' --corpus "corpus/*.txt"` runs both argv arrays (no shell) on each
@@ -426,13 +409,13 @@ See [Cheaper planning](invent-anything-from-a-name.md#cheaper-planning).
   end-to-end test, and say to set integration `"tests"` with the `integration` decide
   kind. IA reports; Claude Code acts.
 
-## Complete means the whole suite works (v18)
+## Whole-suite verification and findings
 
 - **Whole suite.** `verify_invention` takes `whole_suite: true`. It runs the workspace
   test runner once over everything. A failing run is a problem that quotes the lines naming
   the failing tests, and the result has `whole_suite` with the exit code and the output tail. Without
   the flag, verify runs no tests. `invent` runs the same check once the invention is
-  complete and reports a failure as a limitation.
+  complete and reports a failure as a limitation. Check that a `whole_suite` result is present when a suite is required. The harness checks whether the suite covers the original product requirements.
 - **Unowned files.** `verification.unowned_files` lists files under the source and test
   folders that no node owns, test files included. It is a finding; it does not set `ok`
   to false.
@@ -457,14 +440,12 @@ See [Cheaper planning](invent-anything-from-a-name.md#cheaper-planning).
   with `CHECK`, and tests in `tests/test_<name>.c` for `src/<name>.c`. Import scanning
   reads quoted C includes too. See [C workspaces](invent-anything-from-a-name.md#c-workspaces).
 
-## Driving IA from Claude Code (v18)
+## Driving IA from a coding harness
 
-Claude Code can run the whole loop through the MCP tools, with no `ia invent` call.
+A harness such as Claude Code or Codex can use the guided `invent_anything` prompt and work through the IA and REA MCP connections. See the [architecture workflow](../../architecture/README.md) for the full research loop.
 
-1. `start_invention`, then `configure_invention` with a planner, a builder and
-   (or `detect: true`) a test runner.
-2. `plan_invention` with `apply: true`. Plan in chunks with `max_nodes`, and call it again
-   until the tree is decided.
+1. Call `start_invention` with `architecture_first: true`. Use `configure_invention` if you need to set up a planner, builder or test runner.
+2. Research each node with REA MCP and record the evidence behind its decisions. Use `plan_invention` for bounded planning work if configured. Inspect and save the architecture with `inspect_invention` and `view: "architecture"`. Review the toolset and provision missing tools before product builds.
 3. `dispatch_invention` with `apply: true` builds the ready leaves, then every
    split with integration `tests` up to the root, using its recorded or decided
    test command. Those rows carry `glue: true`; a failed one has `passed: false`
@@ -475,14 +456,11 @@ Claude Code can run the whole loop through the MCP tools, with no `ia invent` ca
 5. If a dispatch row has `decision_fault: true`, decide that leaf again: `decide_invention_node`
    with kind `reopen`, then a new decision that fixes the refusal. Do not dispatch the same
    decision again.
-6. Finish with `verify_invention` and `whole_suite: true`.
+6. Run `verify_invention` with `whole_suite: true`, then compare the implementation and acceptance results with the original requirements. Continue until the delivery meets them or record the exact blocker and condition for resuming.
 
-If a local REA build changes while the MCP server is still connected,
-an applying workflow can refuse because it loaded older code. Wait for the
-build to finish, reconnect the REA MCP server and repeat the call. For CLI
-use, start a new command.
+If the local IA checkout is rebuilt while its MCP server is running, IA can refuse work because the server loaded an older build. Reconnect to IA MCP after the build finishes, then repeat the call. For CLI use, start a new command.
 
-## Hardening tests and repairing builds (v23)
+## Hardening tests and repairing builds
 
 Use `harden_invention` to strengthen the tests of built leaves under their
 existing contracts. It requires a configured builder and starts work on the
@@ -535,7 +513,7 @@ The CLI takes the same JSON fields as MCP. On these commands `--progress`
 streams JSON lines to stderr. MCP clients can send a progress token to receive
 `notifications/progress`.
 
-## Reviewers and planner panels (v23)
+## Reviewers and planner panels
 
 `configure_invention` accepts an optional `reviewer` block. Supply exactly
 one of `command` (the brief path is appended) or `preset: "claude"`. The
@@ -604,7 +582,7 @@ git-aware. Inside a git repository it keeps only the files git shows (tracked an
 untracked), so files ignored by `.gitignore` never appear. Outside a repository it
 walks the directory as before.
 
-## Scale and budget (v10)
+## Scale and budget
 
 - **Planner concurrency.** `configure-invention` takes `planner.concurrency` (1 to
   3, default 1) and echoes it. `plan-invention` then plans that many open nodes at
@@ -621,7 +599,7 @@ walks the directory as before.
 - **Language coverage varies by operation.** The import audit recognizes
   quoted includes in C source and headers. Other operations have their own
   supported inputs.
-- **IA stays model-free.** Gathered knowledge is a digest of evidence or source.
+- **Model use is configurable.** Ledger checks and knowledge drafts run directly on recorded inputs. Planner, builder and reviewer commands may invoke models configured by the caller.
 - **Claims are coordination, not security.**
 - **The red and mutation checks edit files temporarily.** Unless `isolate` is
   set, they replace or mutate implementation files and restore them, even after

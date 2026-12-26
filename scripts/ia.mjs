@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { delimiter } from "node:path";
+import { existsSync } from "node:fs";
 import { access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -13,6 +15,11 @@ const built = await access(entrypoint).then(
 );
 
 if (built) {
+  // Managed installs keep REA alongside IA, even in hosts with a minimal PATH.
+  if (existsSync(new URL("../../.ia-release", import.meta.url))) {
+    const bin = fileURLToPath(new URL("../../bin", import.meta.url));
+    process.env.PATH = [bin, process.env.PATH].filter(Boolean).join(delimiter);
+  }
   const { runEntrypoint } = await import(entrypoint.href);
   await runEntrypoint();
 } else {

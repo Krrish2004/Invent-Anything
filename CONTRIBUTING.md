@@ -1,6 +1,6 @@
 # Contributing to Invent Anything
 
-IA helps coding agents decompose, build, test and verify software through a shared CLI and MCP workflow. Contributions that improve those workflows, evidence quality, compatibility and usability are welcome. Discuss changes to execution, mutation or other side effects with the maintainer before substantial integration work.
+IA provides shared CLI and MCP workflows for architecture, builds, tooling and verification. The coding harness interprets requirements, evaluates the evidence and decides whether the delivery meets the goal. Changes to that workflow should follow the [product contract](docs/specs/invention/autonomous-delivery/spec.md). Discuss changes to execution, mutation or other side effects with the maintainer before substantial integration work.
 
 ## Development
 
@@ -8,14 +8,13 @@ Use the Node.js and npm versions in `.nvmrc` and `package.json`.
 
 ```sh
 npm ci
-npm run build
 npm run check:fast
 npm test
 ```
 
-Run `node scripts/ia.mjs --help` to exercise the checkout's CLI. When changing a shared workflow, check its CLI and MCP contracts as applicable. Prefer public entry points for regressions. Keep equivalent fixture runs separate from checks against real providers, toolchains or emulators in the validation notes.
+`npm test` builds the runtime and runs the test suite. Run `node scripts/ia.mjs --help` to exercise the built checkout's CLI. Check the affected CLI and MCP contracts for changes to shared workflows. Prefer public entry points for regressions. Record fixture checks and checks against real providers, toolchains or emulators with their respective coverage.
 
-Put current user instructions in [the guides](docs/README.md). The versioned specifications record design and historical acceptance scope. Keep local `.ia/` state, generated artifacts and credentials out of commits.
+Put current user instructions in [the guides](docs/README.md). Run `npm run test:local -- tests/conformance` after changing workflow guidance or examples. The versioned specifications record design and historical acceptance scope. Keep local `.ia/` state, generated artifacts and credentials out of this repository.
 
 ## Issues and pull requests
 
@@ -23,4 +22,4 @@ Open a bug report with the command or tool name, platform, version, expected beh
 
 Use a Conventional Commit subject and PR title, such as `fix: preserve partial verification results`. Mark breaking changes with `!` in the title or a `BREAKING CHANGE:` footer. Explain the problem, the user-visible change, the checks that ran and any remaining verification gaps.
 
-The human author owns the final diff and validates its evidence. Complete the author readiness checklist yourself when the PR is ready for maintainer review.
+The human author reviews and owns the final diff, checks the verification evidence and fills in the author readiness checklist when the PR is ready for maintainer review.

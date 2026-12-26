@@ -1,9 +1,6 @@
-# Invent Anything: adopt, set up, review and reach
+# Adopt and grow an existing project
 
-This guide extends [Invent Anything](invent-anything.md) with the commands that
-take an existing codebase from nothing to a verified tree, and with the views
-that help you review and share it. Every command here returns the same
-projection as the others. IA stays model-free throughout.
+Use adoption to create or extend an IA ledger from an existing source tree. IA can derive the layout and build evidence from the files and test runner without a model. The coding harness decides which behavior to preserve or change and checks the resulting product against its requirements. For research-backed design and new implementation, see the [architecture workflow](../../architecture/README.md).
 
 ## Adopting existing code
 
@@ -17,7 +14,7 @@ When the workspace already holds an invention, the files are placed as
 `extend-invention-tree` places them, each new leaf is drafted from its source
 and decided `buildable` (interface from its exports, `estimated_loc` as the
 measured size capped at 120, the planned files, the discovered tests), and the
-tree is reverified with `include_unbuilt` and `concurrency` until complete.
+tree is reverified with `include_unbuilt` and `concurrency`. An architecture-first workspace still requires grounded knowledge and an admissible design before it can build. Review and record REA evidence for the adopted leaves when those requirements apply.
 
 ### Adopting from nothing
 
@@ -75,7 +72,7 @@ ia configure-invention '{"workspace":"/work/app","detect":true,"apply":true}' --
 ```
 
 - An explicit `test_runner` wins over detection.
-- With neither `test_runner` nor `detect`, the request is refused.
+- To configure another field, such as `builder`, supply that field on its own. Supply `test_runner` or `detect: true` when configuring the runner.
 - Without `apply` nothing is written. The write is validated with the config
   schema.
 - Detection reads the workspace's `package.json` and the names of the top-level
@@ -83,8 +80,7 @@ ia configure-invention '{"workspace":"/work/app","detect":true,"apply":true}' --
   `npx vitest run`; jest gives `npx jest`; a `scripts.test` entry gives
   `npm test --`; `pyproject.toml`, `pytest.ini` or `setup.cfg` gives
   `python -m pytest`; `go.mod` gives `go test`; `Cargo.toml` gives
-  `cargo test`. Anything else gives no runner and the reason "no known test
-  runner found".
+  `cargo test`, and a `Makefile` gives `make test`. Otherwise detection returns "no known test runner found".
 - Detection only proposes a runner; you may override it.
 
 ## Tidy glue-free splits
@@ -165,6 +161,4 @@ status line per run until you press Ctrl-C. It ignores `.ia`, `node_modules`,
 
 ## Limits
 
-IA is model-free. C and C++ are out of scope for the import audit, layout and
-source drafts. A sandbox is not a security boundary: the test command runs
-with your permissions. Watch is not available over MCP.
+Language coverage varies by operation. The import audit recognizes quoted C includes. Test commands run with your permissions, including in temporary workspace copies. Use `watch-invention` from the CLI.

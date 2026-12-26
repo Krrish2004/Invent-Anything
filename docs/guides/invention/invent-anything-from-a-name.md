@@ -1,10 +1,6 @@
 # Invent from a name
 
-This guide extends [Invent Anything](invent-anything.md). Version 9 moves the
-planning into IA. Version 10 adds parallel planning, a spend budget and a runner
-for empty workspaces. Version 13 cuts the cost of planning. Give it a name and a goal; it starts the invention, runs a
-planner on every open node, dispatches builders on the leaves, and verifies. The
-decomposition is still validated by the same rules as every decision made by hand.
+`ia invent` runs the configured planner and builder in rounds, then verifies the recorded build. Give it a name, a goal and a workspace. The coding harness still owns requirement interpretation, acceptance and delivery. For a new architecture-first project, use the [guided IA and REA workflow](../../architecture/README.md) to start and design the project before dispatching builds.
 
 ## `ia invent`
 
@@ -42,8 +38,8 @@ One run does this:
    complete, a round makes no progress, or the rounds run out. When a leaf the
    run planned fails to build, IA reopens it and the next round's planner brief
    says why (see [Replanning a failed leaf](#replanning-a-failed-leaf)).
-4. Verifies, and prints the result with `planned`, `dispatched` and
-   `limitations`.
+4. Verifies the recorded build and prints `planned`, `dispatched` and
+   `limitations`. On a complete tree, it can run the configured whole suite.
 
 The exit code is 1 when verification fails or `limitations` is not empty.
 
@@ -365,10 +361,7 @@ it continues from that node. Planned and dispatched entries for such a node carr
 
 ## Resume
 
-Rerunning `ia invent` with the same workspace continues. The ledger is the state:
-decided nodes stay decided and built leaves stay built, so a run that stopped, was
-cancelled or ran out of rounds picks up at the open nodes. Raise `--rounds` or
-`--max-nodes` to give it more room.
+Rerunning `ia invent` in the same workspace continues from its ledger. It keeps recorded decisions and builds and picks up at open nodes after a stop, cancellation or round limit. Raise `--rounds` or `--max-nodes` to give it more room. If files changed in a workspace already recorded as complete, use `reverify-invention` to rebuild stale nodes. If requirements or evidence changed, review the affected decisions before reusing their builds.
 
 ## Replanning a failed leaf
 
@@ -435,14 +428,13 @@ carry an end-to-end test, ideally a differential one. The planning brief says so
 invent also report each split near the root whose second part depends on its first and
 that has no end-to-end test, in `limitations`. Fix it with the `integration` decide kind.
 
-## Complete means the whole suite passes (v18)
+## Whole-suite results and delivery
 
 - After replanning, `invent` can remove superseded paths that no node claims.
   It protects files present before `invent` and skips paths the failed dispatch
   already removed or marked `unattributed`. The result lists removals in `removed`.
-- When the invention is complete, `invent` runs the workspace test runner once over
-  everything. A failing run is a limitation that quotes the lines naming the failing tests, so the run is
-  not reported as a clean `complete`.
+- When the ledger phase is `complete` and a workspace runner is configured, `invent` can run the whole suite. A failing run leaves the ledger phase intact and adds a limitation that identifies the failure. Look for a passing `whole_suite` result when the suite is required.
+- The harness checks the original product acceptance criteria and decides whether the result is ready to deliver. Keep the evidence from those checks with the build results.
 - A split with no integration test is not reported as an end-to-end gap when it, or an
   ancestor split with integration `"tests"`, has a test command that runs `invention-diff`,
   or when a leaf of its second part that depends on its first plans its own end-to-end test

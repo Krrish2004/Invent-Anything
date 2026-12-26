@@ -1,9 +1,6 @@
 # Invent Anything: building systems
 
-This guide extends [Invent Anything](invent-anything.md). Version 8 adds what a
-system needs beyond unit tests: a test command per node, expectations on the
-output of programs that never exit, prebuilt files pinned by digest, a real
-builder preset, a log for every builder attempt, and a survey that resumes.
+Use these tools to build and verify systems that need custom test commands, persistent processes, artifact digests or resumable test surveys. The coding harness defines acceptance at the system's public interface and chooses the environments needed to test it. IA runs and records the configured checks. See the [main workflow](invent-anything.md) and the [verification guide](invent-anything-ci.md).
 
 ## Node test commands
 
