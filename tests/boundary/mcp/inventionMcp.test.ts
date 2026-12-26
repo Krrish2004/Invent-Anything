@@ -6,6 +6,7 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 const TOOLS = [
   "tool_creator",
+  "guided_workflows",
   "torrent_find",
   "torrent_download",
   "claim_invention_node",
@@ -32,25 +33,10 @@ const TOOLS = [
 ].sort();
 const sources = [{ basis: "observed", reference: "mcp test" }];
 
-it("serves only IA tools and a guided workflow on one connection", async () => {
+it("serves only IA tools on one connection", async () => {
   const { client } = await connectLocalToolsMcp();
   const { tools } = await client.listTools();
   expect(tools.map(({ name }) => name).sort()).toEqual(TOOLS);
-  const { prompts } = await client.listPrompts();
-  expect(prompts.map(({ name }) => name)).toEqual(["invent_anything"]);
-  const { messages } = await client.getPrompt({
-    name: "invent_anything",
-    arguments: { name: "Engine", workspace: "/work/engine" },
-  });
-  const content = messages[0]?.content;
-  if (content?.type !== "text") throw new Error("Expected a workflow prompt");
-  expect(content.text).toContain("start_invention");
-  for (const line of content.text
-    .split("\n")
-    .filter((line) => line.startsWith("  Tools: "))) {
-    for (const name of line.slice(9).replaceAll("`", "").split(", "))
-      expect(TOOLS).toContain(name);
-  }
 });
 
 it("honors full input and omitted output profiles without dropping tools", async () => {

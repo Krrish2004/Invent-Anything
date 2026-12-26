@@ -6,6 +6,48 @@ For a new product, connect your harness to IA and REA MCP, then start with `arch
 
 The ledger's `complete` phase means the root's recorded build conditions are satisfied. A buildable leaf records a passing test command or a validated pin. A split with `integration: "none"` completes with its upstream nodes. For delivery, the harness checks the original acceptance criteria, confirms architecture and implementation agree, and reports any remaining verification gaps. See the [product contract](../../specs/invention/autonomous-delivery/spec.md#ad-08--completion-is-a-product-claim).
 
+## Guided workflows
+
+Use the native MCP prompt by name or call IA’s `guided_workflows` tool. Choose `invent_anything` for end-to-end work. For a checkpoint, select the smallest workflow that answers the current question. The coding host follows the instructions and calls the [underlying tools](tool-inventory.md). Listing and rendering leave the workspace unchanged and perform no research, downloads, builds or tests.
+
+| Workflow              | Use it to                                                           | What to take forward                                           |
+| --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `invent_anything`     | Deliver from a goal, paper or SRS                                   | Tested product, installation steps and acceptance evidence     |
+| `design_architecture` | Map requirements to interfaces and tests                            | Authored design and revisioned architecture snapshot           |
+| `research_module`     | Study an implementation with REA or recursively decompose a gap     | Mechanism, adaptation, cited evidence and distinguishing tests |
+| `acquire_reference`   | Locate an authorized analogue and optionally retrieve an archive    | Source identity, digests, REA evidence and limitations         |
+| `create_toolset`      | Compare existing tools, build missing capabilities and measure them | Tool decisions, qualified registry IDs and the parent task     |
+| `build_and_integrate` | Claim ready work, submit tested builds and connect modules          | Recorded build results and integration checks                  |
+| `adopt_and_extend`    | Map a repository or changed files to a design                       | Reviewed ownership, dependencies and updated design            |
+| `resume_invention`    | Recover progress after interruption                                 | Last verified state, changed assumptions and next operation    |
+| `verify_delivery`     | Audit the real product and revisit failed checks                    | Requirement dispositions, passing evidence and exact blockers  |
+
+List the available workflows and render a module investigation from the CLI.
+
+```sh
+ia guided-workflows --json
+ia guided-workflows --action render --workflow-id research_module \
+  --arguments-json '{"workspace":"/work/pulse","node_id":"1.1","question":"How should the parser handle partial lines?"}' --json
+```
+
+For the equivalent MCP calls, send `{"action":"list"}` and then the following request to `guided_workflows`.
+
+```json
+{
+  "action": "render",
+  "workflow_id": "research_module",
+  "arguments": {
+    "workspace": "/work/pulse",
+    "node_id": "1.1",
+    "question": "How should the parser handle partial lines?"
+  }
+}
+```
+
+Use the string arguments advertised by the selected workflow. All workflows need an absolute workspace path and `invent_anything` also requires a name. For a paper or specification, set `input_kind` and `source_reference` on the design or end-to-end workflow. The host opens the original document and preserves its citations. A path in a rendered prompt grants no permissions.
+
+For example, a host investigating partial lines can use REA to inspect a streaming reader, record its buffer ownership and end-of-file handling, and test a line split across two reads. If the analogue leaves encoding behavior unresolved, research the decoder as a child. Update the parent architecture, assess tool needs, and return to the product. A passing parser test still leaves integration and acceptance to check.
+
 The shared ledger operations are also MCP tools (`start_invention`, `record_invention_knowledge`,
 `decide_invention_node`, `submit_invention_build`, `inspect_invention`,
 `propose_invention_tree`, `gather_invention_knowledge`, `claim_invention_node`,
@@ -154,6 +196,14 @@ what it does from the exported API and its doc comments (TypeScript/JavaScript,
 Python, Go, Rust), how it works from internal imports and the upstream nodes
 that own them. Sources cite the files as `observed`, with no `evidence_id`.
 `apply: true` records the draft; a source with no files is refused.
+
+## Find a required reference
+
+Claude Code or Codex decides where to search and which implementation fits. It can use local material, GitHub repositories, official releases, documentation, available web search and authorized torrents. IA’s Archive tools cover one catalog. If a necessary implementation remains unavailable, the host should make a concrete request.
+
+> I need the version 2 importer to verify how it handles partial records. The public repository only contains version 3 and I found no matching release in the archive. Can you provide the version 2 source, a local installation path, a repository link or exported REA evidence?
+
+Record the open question against the affected module, continue independent work, and check the supplied reference with REA when it arrives. This applies recursively to missing tools as well. Preserve the distinction between an exact reference and an analogue.
 
 ## Find and acquire an archival reference
 

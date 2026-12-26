@@ -2,11 +2,13 @@
 
 Use this checklist with the [product contract](spec.md). A checked box has implementation evidence at the indicated scope. An unchecked box remains open even if a narrower demonstration works.
 
+- [x] AD-01 · List and render nine guided workflows with matching CLI, MCP tool and native prompt results. The boundary tests in `tests/boundary/cli/guidedWorkflows.test.ts` check discovery, tool references, input validation and workspace preservation.
 - [x] AD-01 · Accept goal, paper or SRS context in the guided MCP prompt. The host reads the original document.
 - [ ] AD-01 · Verify automatic requirement extraction and traceability on a complete research paper and an independent SRS, including exclusions and conflicting requirements.
 - [x] AD-02 · Persist architecture-first mode, replay it, project revisioned architecture and gate builder workflows on design readiness.
 - [ ] AD-02 · Verify that every host-authored architecture and acceptance record is present and current across arbitrary projects.
 - [x] AD-03 · Validate cited evidence against exported REA bundles and support recursive decomposition, explicit blockers and reopened decisions.
+- [x] AD-03 · Check the guided instructions for host-led reference selection, requests for unavailable software, parallel progress and resumption with user-supplied evidence.
 - [ ] AD-03 · Demonstrate independent selection and research of suitable real reference software for a novel multi-module goal, with experiments for remaining gaps.
 - [x] AD-04 · Ask a configured agent for coverage of the entire tree and reject incomplete node inventories. The agent still judges semantic coverage.
 - [x] AD-05 · Exercise recursive tool discovery, real REA analysis, failed-candidate repair, Rust compilation, workload comparison, publication and reuse with deterministic agent answers. See `scripts/verify-tool-automation.mjs`.

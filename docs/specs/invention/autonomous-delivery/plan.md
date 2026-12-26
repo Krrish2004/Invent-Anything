@@ -2,16 +2,20 @@
 
 The [product contract](spec.md) defines the objective. The [architecture](../../../architecture/README.md) describes how the host, IA and REA cooperate.
 
-| Stage | Current owner                                      | Durable evidence                                               | Next action                           |
-| ----- | -------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| AD-01 | Host and `invent_anything`                         | Source index and acceptance matrix in project docs             | Start or resume the IA ledger         |
-| AD-02 | Host and `inspect_invention` architecture view     | Design rationale and revisioned Markdown                       | Identify unresolved mechanisms        |
-| AD-03 | REA, knowledge and decision tools                  | Bundle, citations, design tree and decisions                   | Research children until grounded      |
-| AD-04 | Tool Creator discovery                             | Node dispositions and dependency plan                          | Reuse or design required tools        |
-| AD-05 | Tool Creator, child ledger, benchmark and registry | Trial files, tests, reports and digest-pinned registry entries | Invoke tools and return to the parent |
-| AD-06 | Coding host, dispatch and submission               | Source, tests, builds and integration results                  | Verify original acceptance criteria   |
-| AD-07 | Host and IA ledger                                 | Revision, open work, blockers and next operation               | Resume independent or reopened work   |
-| AD-08 | Host, project runner and `verify_invention`        | Acceptance matrix, verification, reproducible delivery         | Report actual outcome                 |
+| Stage | Current owner                                                                              | Durable evidence                                               | Next action                           |
+| ----- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------- |
+| AD-01 | Host and `invent_anything`                                                                 | Source index and acceptance matrix in project docs             | Start or resume the IA ledger         |
+| AD-02 | Host and `inspect_invention` architecture view                                             | Design rationale and revisioned Markdown                       | Identify unresolved mechanisms        |
+| AD-03 | Coding host for search and user requests, REA for analysis, IA for citations and decisions | Bundle, citations, design tree and decisions                   | Research children until grounded      |
+| AD-04 | Tool Creator discovery                                                                     | Node dispositions and dependency plan                          | Reuse or design required tools        |
+| AD-05 | Tool Creator, child ledger, benchmark and registry                                         | Trial files, tests, reports and digest-pinned registry entries | Invoke tools and return to the parent |
+| AD-06 | Coding host, dispatch and submission                                                       | Source, tests, builds and integration results                  | Verify original acceptance criteria   |
+| AD-07 | Host and IA ledger                                                                         | Revision, open work, blockers and next operation               | Resume independent or reopened work   |
+| AD-08 | Host, project runner and `verify_invention`                                                | Acceptance matrix, verification, reproducible delivery         | Report actual outcome                 |
+
+## Workflow access
+
+Define each workflow once in `src/contracts/promptContracts.ts`. The MCP prompt handler uses those definitions directly. The CLI and MCP discovery tool share `src/application/GuidedWorkflowAccess.ts` for listing, validation and rendering. Keep phase instructions shared so a resumed module follows the same research and acceptance rules as a new invention.
 
 ## Required project records
 

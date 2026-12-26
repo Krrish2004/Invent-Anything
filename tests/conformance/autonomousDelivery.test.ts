@@ -54,3 +54,42 @@ it("guides hosts through architecture, recursive research, tooling and parent ac
   }
   expect(rendered).toContain("explicit blocker");
 });
+
+it("distinguishes discovery, automatic builds and real builder execution", () => {
+  const guide = (name: string) =>
+    renderGuidedPrompt(
+      PROMPT_CONTRACTS.find((p) => p.name === name)!,
+      { workspace: "/work" },
+    );
+  const adoption = guide("adopt_and_extend");
+  expect(adoption).toContain("apply:false");
+  expect(adoption).toContain("architecture_first: true");
+  expect(adoption).toContain("build:false");
+  const verify = guide("verify_delivery");
+  expect(verify).toContain("without a preview");
+  expect(verify).toContain("matching event replay");
+  expect(verify).toContain("verification.ok");
+});
+
+it("keeps reference selection and missing-material requests with the host", () => {
+  for (const name of [
+    "invent_anything",
+    "design_architecture",
+    "research_module",
+    "acquire_reference",
+    "create_toolset",
+    "adopt_and_extend",
+  ]) {
+    const prompt = PROMPT_CONTRACTS.find((p) => p.name === name)!;
+    const guide = renderGuidedPrompt(prompt, { workspace: "/work" });
+    expect(guide, name).toContain("frontier model owns reference discovery");
+    expect(guide, name).toMatch(
+      /GitHub[\s\S]*torrent_find[\s\S]*ask the user[\s\S]*Continue independent work/,
+    );
+  }
+  const resume = PROMPT_CONTRACTS.find((p) => p.name === "resume_invention")!;
+  expect(resume.arguments).toHaveProperty("artifact_path");
+  expect(renderGuidedPrompt(resume, { workspace: "/work" })).toContain(
+    "user-supplied artifact",
+  );
+});

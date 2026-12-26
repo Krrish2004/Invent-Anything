@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Transport-independent request grammar; rendering never executes a workflow. */
+/** Rendering returns prompt text without running the workflow. */
 export const guidedWorkflowsInputSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("list") }),
   z.strictObject({
@@ -12,7 +12,7 @@ export const guidedWorkflowsInputSchema = z.discriminatedUnion("action", [
       .describe("Exact guided workflow identifier from the list result"),
     arguments: z
       .record(z.string(), z.string())
-      .optional()
+      .exactOptional()
       .describe("Caller-supplied string values for the selected workflow"),
   }),
 ]);
@@ -28,7 +28,7 @@ const guidedWorkflowItemSchema = z.strictObject({
     }),
   ),
 });
-// Every alternative is an object; declare that root for older MCP codecs too.
+
 export const guidedWorkflowsOutputSchema = z
   .discriminatedUnion("action", [
     z.strictObject({
@@ -42,4 +42,7 @@ export const guidedWorkflowsOutputSchema = z
     }),
   ])
   .meta({ type: "object" });
-export type GuidedWorkflowsResult = z.infer<typeof guidedWorkflowsOutputSchema>;
+
+export type GuidedWorkflowsResult = z.output<
+  typeof guidedWorkflowsOutputSchema
+>;

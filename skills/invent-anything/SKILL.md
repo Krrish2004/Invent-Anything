@@ -13,6 +13,10 @@ components. Handle small repository edits with the project's ordinary workflow.
 
 ## Choose the entry point
 
+When available, call IA’s `guided_workflows` with `{"action":"list"}`. Render the selected prompt using `action: "render"`, its `workflow_id` and the advertised string `arguments`. The CLI equivalent is `ia guided-workflows --json` for discovery. Rendering gives you instructions. Carry out the authorized steps and inspect their results.
+
+Use `design_architecture`, `research_module` and `acquire_reference` for design gaps. Use `create_toolset` before `build_and_integrate`. For existing code choose `adopt_and_extend`. On interruption use `resume_invention`, then `verify_delivery` when the integrated project is ready for acceptance.
+
 - **Design from a goal, paper, or SRS:** Use the `invent_anything` MCP prompt
   with the name and absolute workspace. Supply `input_kind` and
   `source_reference` when available. Follow the
@@ -30,13 +34,19 @@ components. Handle small repository edits with the project's ordinary workflow.
   three knowledge answers, and decide each node. Use the
   [ledger workflow](references/ledger-workflow.md).
 - **Adopt existing work:** Preview `adopt_invention` for the selected files.
-  Review the inferred runner, decomposition, and unresolved dependencies
+  Use an architecture-first start for a fresh ledger. Adoption defaults to building on apply, so pass `build: false` when deferring builds. Review the inferred runner, decomposition and unresolved dependencies
   before applying. Use `inspect_invention` with `view: "bom"` for reuse pins.
 - **Check or repair:** Verify first. Use `reverify_invention` for stale builds,
   `survey_invention_tests` to assess tests, and preview `repair_invention`
   before allowing the builder to edit suspect leaves.
 
-## Acquire an archival reference
+## Find a reference for a module or tool
+
+You own search and selection. Start with the user's materials and local files. Use available GitHub, upstream, web and authorized torrent sources as appropriate. Check version and feature fit. An empty catalog search cannot establish novelty.
+
+If required software is still unavailable, ask the user for the specific version or a suitable path, archive, repository link or REA evidence bundle. State the affected module, the missing behavior and what you checked. Record the request, continue independent work and resume with REA when the user supplies it. Check pending requests before asking again.
+
+### Optional Internet Archive retrieval
 
 When the connected source-build server advertises them, use `torrent_find`
 with `query` and optional `limit` to search Internet Archive software items,

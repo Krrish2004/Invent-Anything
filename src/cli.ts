@@ -5,6 +5,7 @@ import {
   streamCliCommandResults,
 } from "./cli/cliResultOutput.js";
 import type { CliResultOutput } from "./cli/cliResultOutput.js";
+import { registerGuidedWorkflowCommands } from "./cli/guidedWorkflowCommands.js";
 import { registerInventionCommandFamily } from "./cli/inventionCommandFamily.js";
 import { presentOmittableDefaults } from "./cli/omittableDefaults.js";
 import { registerTorrentCommands } from "./cli/torrentCommands.js";
@@ -68,6 +69,7 @@ export const createCli = (resultOutput?: CliResultOutput): CliInstance => {
   // Incur owns timing middleware. Command registrars do not read globals.
   const cli = timedCli as unknown as CliInstance;
   registerInventionCommandFamily(cli, logger);
+  registerGuidedWorkflowCommands(cli, logger);
   registerTorrentCommands(cli, logger);
   presentOmittableDefaults(cli);
   if (resultOutput !== undefined) streamCliCommandResults(cli, resultOutput);

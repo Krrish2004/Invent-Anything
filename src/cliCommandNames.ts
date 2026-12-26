@@ -1,5 +1,6 @@
 /** Canonical names used by every one-shot CLI command registration. */
 export const CLI_COMMANDS = Object.freeze({
+  guidedWorkflows: "guided-workflows",
   toolCreator: "tool-creator",
   torrentFind: "torrent-find",
   torrentDownload: "torrent-download",

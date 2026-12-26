@@ -40,6 +40,10 @@ Open a project directory in your coding host. Try this request with the Invent A
 
 For a paper or SRS, supply its path as `source_reference` and set `input_kind` in the prompt. Give the host access to the document and the reference implementations you want it to study.
 
+### Choose a workflow
+
+In the source build, run `ia guided-workflows --json` or call `guided_workflows` with `{"action":"list"}`. Use `invent_anything` for the full project or choose a focused prompt such as `research_module`, `create_toolset` or `verify_delivery`. [See all nine workflows and examples](docs/guides/invention/invent-anything.md#guided-workflows).
+
 ## See it work
 
 [![Watch Pulse go from design to verification](docs/media/demo.gif)](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)
@@ -94,7 +98,9 @@ The source installer configures Claude Code and Codex automatically. If you inst
 
 Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#verify-the-installation).
 
-The source checkout advertises 24 built-in IA tools. The npm release `ia-agents@1.0.0` advertises 22 and predates the two torrent tools. Both advertise any published local tools and the `invent_anything` guided prompt. Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
+The source checkout provides [25 built-in tools](docs/guides/invention/tool-inventory.md) and [nine guided workflows](docs/guides/invention/invent-anything.md#guided-workflows). The npm release `ia-agents@1.0.0` provides 22 tools and the `invent_anything` prompt. Both also expose locally published tools.
+
+Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
 
 ## Local plugins
 

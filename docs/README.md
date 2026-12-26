@@ -8,6 +8,9 @@
 
 Your coding harness interprets the original goal, paper or requirements and decides when the delivered product meets them. IA provides the engineering workflow, ledger, tool provisioning and verification. The harness uses REA MCP for research evidence.
 
+- [Choose a guided workflow](guides/invention/invent-anything.md#guided-workflows)
+- [Browse all 25 built-in tools and their limits](guides/invention/tool-inventory.md)
+
 ## Guides
 
 - [Run planning and building from the terminal](guides/invention/invent-anything-from-a-name.md)

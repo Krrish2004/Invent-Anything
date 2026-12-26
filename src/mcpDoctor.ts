@@ -9,6 +9,7 @@ import {
   TORRENT_FIND_TOOL,
 } from "./application/TorrentToolCalls.js";
 import { PROMPT_CONTRACTS } from "./contracts/promptContracts.js";
+import { GUIDED_WORKFLOWS_TOOL_CONTRACT } from "./contracts/guidedWorkflowToolContract.js";
 import { PRODUCT_IDENTITY } from "./identity.js";
 
 const USAGE = "Usage: ia mcp doctor [--json | --format json]";
@@ -84,6 +85,7 @@ const inspectStdioServer = async () => {
         [
           ...INVENTION_TOOL_CONTRACTS,
           { name: "tool_creator" },
+          GUIDED_WORKFLOWS_TOOL_CONTRACT,
           TORRENT_FIND_TOOL,
           TORRENT_DOWNLOAD_TOOL,
           ...(await new ToolRegistry().list(errors)).map((r) => ({

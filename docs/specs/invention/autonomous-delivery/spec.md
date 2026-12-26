@@ -24,6 +24,8 @@ For the root and each module, ask which software already implements its behavior
 
 If no complete analogue explains a behavior, design that module as a smaller system, specify the interaction between its parts and repeat the research process for each child. Preserve the unanswered question at the parent. A search with no result does not prove historical novelty. Where no implementation exists, use related mechanisms, first principles and falsifiable experiments. Record failed hypotheses. Stop splitting only at a cited fact, a grounded testable implementation unit, or an explicit blocker with a condition for resumption. Avoid cycles and repeated research by tracking versions and evidence identity. Reopen affected decisions when evidence changes.
 
+The frontier model owns search coverage and reference selection for product modules and tool projects. It uses available local, upstream, GitHub, web and authorized torrent sources. If a necessary reference remains unavailable, ask the user for the missing software, version or equivalent evidence. Preserve the affected node, question, sources tried and resumption condition. Continue independent work and resume the node after checking the supplied material with REA.
+
 ## AD-04 · Derive a lightweight toolset
 
 After the architecture is ready in the docs, inspect **every module** for expensive or repeated operations, human-oriented interfaces, missing automation, large context transfers and quality risks. Record a reason even when no tool is needed. Check installed tool contracts and test suitable candidates before making replacements. Rank gaps by their expected effect on the completed task.
@@ -56,6 +58,10 @@ A successful tool run, `architecture.ready`, a completed child or a clean ledger
 - Original acceptance checks, resource budgets, file verification and ledger replay pass. Disclose missing real-provider coverage and distinguish simulated checks.
 - A clean user can install or start the deliverable and reproduce the verification from the documented instructions.
 - No unresolved requirement is hidden by a success label. Report blockers, actual measurements and remaining uncertainty.
+
+## Guided access
+
+The [guided workflows](../../../guides/invention/invent-anything.md#guided-workflows) expose the same engineering loop as a full project or a focused stage. IA returns the same instructions through native MCP prompts, the discovery tool and the CLI. The coding host follows the instructions, evaluates evidence and decides whether the product satisfies the original request. Rendering does not authorize execution or change project state.
 
 ## Change control
 

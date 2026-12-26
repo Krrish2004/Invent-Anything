@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { CLI_COMMAND_NAMES } from "../../src/cliCommandNames.js";
 import { INVENTION_TOOL_CONTRACTS } from "../../src/contracts/invention/inventionToolContracts.js";
+import { PROMPT_CONTRACTS } from "../../src/contracts/promptContracts.js";
 
 const README = "README.md";
 const GUIDE_DIRECTORY = "docs/guides/invention";
@@ -15,7 +16,12 @@ const SKILL = "SKILL.md";
 const LEDGER_WORKFLOW = "references/ledger-workflow.md";
 
 const TOOL_NAMES = INVENTION_TOOL_CONTRACTS.map(({ name }) => name);
-const ALLOWED = new Set<string>([...TOOL_NAMES, ...CLI_COMMAND_NAMES]);
+const WORKFLOW_IDS = PROMPT_CONTRACTS.map(({ name }) => name);
+const ALLOWED = new Set<string>([
+  ...TOOL_NAMES,
+  ...CLI_COMMAND_NAMES,
+  ...WORKFLOW_IDS,
+]);
 
 async function read(path: string): Promise<string> {
   return readFile(path, "utf8");
@@ -116,5 +122,16 @@ describe("invention guidance", () => {
     for (const command of CLI_COMMAND_NAMES) {
       expect(commandTokens, command).toContain(command);
     }
+  });
+
+  it("documents workflow discovery through the MCP tool and CLI", async () => {
+    const guides = [...(await readGuides()).values()].join("\n");
+    expect(guides).toContain("`guided_workflows`");
+    expect(guides).toContain("ia guided-workflows");
+  });
+
+  it("documents every guided workflow in the main invention guide", async () => {
+    const guideTokens = new Set((await read(GUIDE)).match(/[\w-]+/gu));
+    for (const id of WORKFLOW_IDS) expect(guideTokens, id).toContain(id);
   });
 });

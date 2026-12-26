@@ -1,4 +1,5 @@
 import { registerToolCreator } from "./registerToolCreator.js";
+import { registerGuidedWorkflowTool } from "./registerGuidedWorkflowTool.js";
 import { registerTorrentTools } from "./registerTorrentTools.js";
 import { parseMcpInputBudget } from "../config/mcpInputBudget.js";
 import {
@@ -15,7 +16,6 @@ import { parseMcpOutputSchemaProfile } from "../config/mcpOutputSchemaProfile.js
 import {
   PROMPT_CONTRACTS,
   guidedPromptArgumentsSchema,
-  guidedPromptArgumentValues,
   renderGuidedPrompt,
 } from "../contracts/promptContracts.js";
 import { PRODUCT_IDENTITY } from "../identity.js";
@@ -56,6 +56,7 @@ export const startServer = (): void => {
       );
       const service = createInventionService();
       registerInventionTools(server, service);
+      registerGuidedWorkflowTool(server);
       registerTorrentTools(server);
       await registerToolCreator(server, service);
       for (const prompt of PROMPT_CONTRACTS) {
@@ -75,7 +76,7 @@ export const startServer = (): void => {
                   type: "text",
                   text: renderGuidedPrompt(
                     prompt,
-                    guidedPromptArgumentValues(prompt, args),
+                    guidedPromptArgumentsSchema(prompt).parse(args),
                   ),
                 },
               },
