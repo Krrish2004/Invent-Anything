@@ -175,7 +175,7 @@ export const normalizeCliArguments = (
     : normalized;
 };
 
-/** Keep REA-owned delimited formats out of Incur's narrower formatter surface. */
+/** Keep IA-owned delimited formats out of Incur's narrower formatter surface. */
 export const adaptCliOutputArgumentsForIncur = (
   arguments_: readonly string[],
 ): string[] => {

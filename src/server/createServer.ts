@@ -14,10 +14,19 @@ import {
 } from "../config/mcpInputSchemaProfile.js";
 import { parseMcpOutputSchemaProfile } from "../config/mcpOutputSchemaProfile.js";
 import {
-  PROMPT_CONTRACTS,
   guidedPromptArgumentsSchema,
   renderGuidedPrompt,
 } from "../contracts/promptContracts.js";
+import { ENGINEERING_INSTRUCTIONS } from "../contracts/engineeringInstructions.js";
+import {
+  resolveIaMcpCatalog,
+  scopedIaPrompts,
+} from "../config/iaMcpCatalog.js";
+import {
+  iaPromptArgumentsSchema,
+  registerIaProjectResources,
+} from "./iaProjectResources.js";
+import { registerEngineeringTools } from "./registerEngineeringTools.js";
 import { PRODUCT_IDENTITY } from "../identity.js";
 import { EvidenceMcpServer } from "./EvidenceMcpServer.js";
 import { ToolResultDelivery } from "./ToolResultDelivery.js";
@@ -38,6 +47,8 @@ export const startServer = (): void => {
     process.env.IA_MCP_MAX_RESPONSE_BYTES,
   );
   if (!response.ok) throw response.error;
+  const catalog = resolveIaMcpCatalog(process.env);
+  const prompts = scopedIaPrompts(catalog.families);
   const handle = serveStdio(
     async () => {
       const server = new EvidenceMcpServer(
@@ -47,25 +58,37 @@ export const startServer = (): void => {
         },
         {
           maxToolInputElements: budget.value,
-          capabilities: { tools: { listChanged: true }, prompts: {} },
+          toolsListPageBytes: catalog.pageBytes,
+          capabilities: {
+            tools: { listChanged: true },
+            prompts: {},
+            resources: {},
+            completions: {},
+          },
+          instructions: ENGINEERING_INSTRUCTIONS,
         },
         undefined,
         new ToolResultDelivery(response.value ?? MINIMUM_RESPONSE_BYTES),
         compactPresentationForMcpInputSchemaProfile(input.value),
         output.value,
+        undefined,
+        catalog.families,
       );
       const service = createInventionService();
       registerInventionTools(server, service);
-      registerGuidedWorkflowTool(server);
+      registerGuidedWorkflowTool(server, prompts);
+      registerEngineeringTools(server);
       registerTorrentTools(server);
-      await registerToolCreator(server, service);
-      for (const prompt of PROMPT_CONTRACTS) {
+      if (server.advertisesTool("tool_creator"))
+        await registerToolCreator(server, service);
+      registerIaProjectResources(server);
+      for (const prompt of prompts) {
         server.registerCanonicalPrompt(
           prompt.name,
           {
             title: prompt.title,
             description: prompt.description,
-            argsSchema: guidedPromptArgumentsSchema(prompt),
+            argsSchema: iaPromptArgumentsSchema(prompt),
           },
           (args) => ({
             description: prompt.description,
@@ -84,6 +107,7 @@ export const startServer = (): void => {
           }),
         );
       }
+      if (catalog.profile === "hot-cold") server.enableProgressiveCatalog();
       return server;
     },
     {

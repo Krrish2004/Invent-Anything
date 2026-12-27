@@ -21,3 +21,7 @@ Use this checklist with the [product contract](spec.md). A checked box has imple
 ## Evidence required to close a task
 
 Record the tested revision, input, provider and model, authorization and resource limits, commands, results, retained evidence and known exclusions. A fixture test covers its workflow only. It does not establish autonomous judgment. Reopen items when a regression or changed assumption invalidates their evidence.
+
+## Engineering harness qualification
+
+Track adapter, installation, release and project-record checks in the [implementation matrix](../../../development/engineering-status.md). These checks exercise the harness. Keep the project-scale demonstrations above open until their own evidence is available.

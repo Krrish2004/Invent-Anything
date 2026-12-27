@@ -5,10 +5,11 @@ import type { createCatalogIdentity } from "./catalogIdentity.js";
 // Retained views are loaded like producers: their full cross-domain output
 // contract is unnecessary until a task actually queries retained analysis.
 export const HOT_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "binary_session",
-  "open_binary",
-  "close_binary",
-  "get_evidence_bundle",
+  "start_invention",
+  "inspect_invention",
+  "guided_workflows",
+  "tool_creator",
+  "search_guidance",
 ]);
 
 // One page activates at most 20 schemas: callers can page a broad search instead
@@ -25,6 +26,7 @@ const inputSchema = z
     query: z
       .string()
       .trim()
+      .max(512)
       .optional()
       .describe(
         "Case-insensitive words matched against tool names and descriptions; all words must match. Omit to browse.",
@@ -77,7 +79,7 @@ const outputSchema = z.strictObject({
 export const DISCOVER_TOOLS = {
   name: "discover_tools",
   description:
-    "Find and load REA tools on demand. Search by task keywords (for example javascript, sqlite, strings, imports), or supply exact names. Returned tools become callable with their original names and full schemas after your client refreshes tools/list. Loaded tools remain available for this connection. This only changes catalog visibility; it does not run analysis or grant execution authority. If tools do not appear, enable MCP catalog refresh in your client or use REA_MCP_TOOL_CATALOG_PROFILE=full.",
+    "Find and load IA tools on demand. Search by task keywords (for example architecture, evidence, requirements or a tool name), or supply exact names. Returned tools become callable with their original names and full schemas after your client refreshes tools/list. Loaded tools remain available for this connection. This only changes catalog visibility; it does not run analysis or grant execution authority. If tools do not appear, enable MCP catalog refresh in your client or use IA_MCP_TOOL_CATALOG_PROFILE=full.",
   inputSchema,
   outputSchema,
   annotations: {
@@ -95,25 +97,29 @@ const digest = (value: unknown): string =>
 export const progressiveCatalogIdentity = (
   base: CatalogIdentity,
 ): CatalogIdentity => {
-  const policy = {
-    profile: "hot-cold",
-    hot: [...HOT_TOOL_NAMES],
-    tool: {
-      ...DISCOVER_TOOLS,
-      inputSchema: z.toJSONSchema(inputSchema, { io: "input" }),
-      outputSchema: z.toJSONSchema(outputSchema),
-    },
-  };
-  const tools_sha256 = digest({ base: base.digests.tools_sha256, policy });
+  let digests: CatalogIdentity["digests"] | undefined;
   return {
     counts: { ...base.counts, mcp_tools: base.counts.mcp_tools + 1 },
-    digests: {
-      tools_sha256,
-      prompts_sha256: base.digests.prompts_sha256,
-      combined_sha256: digest({
-        base: base.digests.combined_sha256,
+    get digests() {
+      if (digests !== undefined) return digests;
+      const policy = {
+        profile: "hot-cold",
+        hot: [...HOT_TOOL_NAMES],
+        tool: {
+          ...DISCOVER_TOOLS,
+          inputSchema: z.toJSONSchema(inputSchema, { io: "input" }),
+          outputSchema: z.toJSONSchema(outputSchema),
+        },
+      };
+      const tools_sha256 = digest({ base: base.digests.tools_sha256, policy });
+      return (digests = {
         tools_sha256,
-      }),
+        prompts_sha256: base.digests.prompts_sha256,
+        combined_sha256: digest({
+          base: base.digests.combined_sha256,
+          tools_sha256,
+        }),
+      });
     },
   };
 };

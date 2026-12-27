@@ -1,3 +1,7 @@
+import {
+  publishedToolResult,
+  toolCreatorResult,
+} from "../contracts/engineeringOutputs.js";
 import { jsonValueSchema } from "../domain/jsonValue.js";
 import { ok, err } from "../domain/result.js";
 import { AnalysisInputError } from "../domain/analysisErrorCore.js";
@@ -50,6 +54,7 @@ export const registerToolCreator = async (
       "ia_" + record.id,
       {
         title: record.id,
+        outputSchema: publishedToolResult,
         description:
           record.description +
           " Runs installed local code. Supply UTF-8 stdin as input and apply:true.",
@@ -69,6 +74,7 @@ export const registerToolCreator = async (
     "tool_creator",
     {
       title: "Tool Creator",
+      outputSchema: toolCreatorResult,
       description:
         "List reusable IA tools, plan or create missing tool projects after architecture review, publish verified Rust or JavaScript implementations, or run a tool. Use automate with automation settings to discover from architecture, research with REA, build, benchmark, retry and publish a toolset. Preview first. Apply requires explicit trust_generated_code because native execution is unsandboxed. Manual actions: list, plan, create, publish, run. Supply plan for plan/create, publish for publication, id and input for run. Only apply trusted local code. REA evidence, verified source digest, expected outputs and limits are required to publish.",
       inputSchema: toolCreatorInputSchema,

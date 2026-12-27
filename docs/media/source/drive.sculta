@@ -1,0 +1,7 @@
+# Tool Creator, paired drives
+units("mm")
+def drive(n,r)=gear(n,module=2,h=8,bore=4,z0=-4)|cut(cyl(2,14),at=[(r*cos(i*pi/3),r*sin(i*pi/3),0) for i in range(6)])
+large=drive(20,12)|color(1,0.4,0.06)
+small=drive(12,7)|rot(0,0,15)|move(32,0,0)|color(0.03,0.65,0.69)
+axles=inst(pipe(3.8,2,19)|color(0.2,0.32,0.46),at=[(0,0,1),(32,0,1)])
+plate=box(55,22,5)|bevel(vertical,8,segs=8)|move(16,0,-12)|color(0.34,0.46,0.57)

@@ -66,6 +66,7 @@ import {
 import { RequestTrackingMcpServer } from "./RequestTrackingMcpServer.js";
 import { DISCOVER_TOOLS } from "../catalogDiscovery.js";
 import { ProgressiveToolCatalog } from "./ProgressiveToolCatalog.js";
+import { pageToolsList } from "./toolsListPaging.js";
 import type { WithAdmittedAnalysis } from "./analysisAdmission.js";
 import { canReferenceInlineEvidence } from "./evidenceInputRegistration.js";
 import {
@@ -282,7 +283,7 @@ const presentOutputSchemasForToolsList = (
 /** Release every transport-owned reference for a cancelled/completed request. */
 export const forgetPendingMcpRequest = (
   pendingTools: Map<RequestId, string>,
-  pendingToolLists: Set<RequestId>,
+  pendingToolLists: { delete(id: RequestId): boolean },
   pendingCompletions: Map<RequestId, AbortController>,
   id: RequestId,
 ): void => {
@@ -393,6 +394,7 @@ export class EvidenceMcpServerCore extends RequestTrackingMcpServer {
     | CompactInputSchemaPresentation
     | undefined;
   private readonly maximumInputElements: number;
+  private readonly toolsListPageBytes: number | undefined;
   private readonly evidenceReferenceAlternatives = new Set<string>();
 
   protected registerEvidenceReferenceAlternative(name: string): void {
@@ -401,7 +403,7 @@ export class EvidenceMcpServerCore extends RequestTrackingMcpServer {
 
   constructor(
     info: Implementation,
-    options: McpServerOptions,
+    options: McpServerOptions & { readonly toolsListPageBytes?: number },
     private recordEvidence: EvidenceWriter["recordEvidence"] | undefined,
     public delivery: ToolResultDelivery,
     compactPresentation: CompactInputSchemaPresentation | undefined = undefined,
@@ -415,6 +417,7 @@ export class EvidenceMcpServerCore extends RequestTrackingMcpServer {
       options.maxToolInputElements ?? DEFAULT_MCP_MAX_INPUT_ELEMENTS;
     super(info, { ...options, maxToolInputElements: maximumInputElements });
     this.maximumInputElements = maximumInputElements;
+    this.toolsListPageBytes = options.toolsListPageBytes;
     this.compactPresentation =
       compactPresentation === undefined
         ? undefined
@@ -489,6 +492,7 @@ export class EvidenceMcpServerCore extends RequestTrackingMcpServer {
       scoped as never,
     );
     if (!this.advertisesTool(name)) registered.disable();
+    else this.progressiveCatalog?.track(name, registered);
     return registered;
   }
 
@@ -533,6 +537,7 @@ export class EvidenceMcpServerCore extends RequestTrackingMcpServer {
         this.outputSchemaProfile,
         this.maximumInputElements,
         this.evidenceReferenceAlternatives,
+        this.toolsListPageBytes,
       ),
     );
   }
@@ -545,7 +550,7 @@ class ErrorEvidenceTransport implements Transport {
   readonly hasPerRequestStream?: boolean;
   private readonly pendingTools = new Map<RequestId, string>();
   private readonly pendingValidation = new Map<RequestId, McpToolRequest>();
-  private readonly pendingToolLists = new Set<RequestId>();
+  private readonly pendingToolLists = new Map<RequestId, unknown>();
   private readonly pendingCompletions = new Map<RequestId, AbortController>();
 
   private get recordEvidence(): EvidenceWriter["recordEvidence"] | undefined {
@@ -572,6 +577,7 @@ class ErrorEvidenceTransport implements Transport {
     private readonly outputSchemaProfile: McpOutputSchemaProfile,
     private readonly maximumInputElements: number,
     private readonly evidenceReferenceAlternatives: ReadonlySet<string>,
+    private readonly toolsListPageBytes?: number,
   ) {
     if (transport.hasPerRequestStream !== undefined)
       this.hasPerRequestStream = transport.hasPerRequestStream;
@@ -609,7 +615,7 @@ class ErrorEvidenceTransport implements Transport {
         this.pendingValidation.set(message.id, validation);
       }
       if (isJSONRPCRequest(message) && message.method === "tools/list")
-        this.pendingToolLists.add(message.id);
+        this.pendingToolLists.set(message.id, message.params?.["cursor"]);
       if (isJSONRPCRequest(message) && message.method === "completion/complete")
         this.pendingCompletions.set(message.id, new AbortController());
       // The SDK suppresses replies after cancellation, so send() cannot release
@@ -707,14 +713,11 @@ class ErrorEvidenceTransport implements Transport {
         ? undefined
         : (this.pendingValidation.get(id) ??
           (scopedRequest?.id === id ? scopedRequest : undefined));
-    const rewritesOutputSchemas =
-      this.outputSchemaProfile !== "full" &&
-      id !== undefined &&
-      this.pendingToolLists.has(id);
+    const isToolList = id !== undefined && this.pendingToolLists.has(id);
     try {
       const publish = async (): Promise<void> => {
         const recovered = this.recoverProtocolError(message, tool);
-        const advertised = rewritesOutputSchemas
+        const advertised = isToolList
           ? presentOutputSchemasForToolsList(
               recovered,
               id,
@@ -722,7 +725,15 @@ class ErrorEvidenceTransport implements Transport {
               this.compactedOutputSchemas,
             )
           : recovered;
-        await this.publish(advertised, tool, options, request);
+        const page =
+          isToolList && this.toolsListPageBytes !== undefined
+            ? pageToolsList(
+                advertised,
+                this.pendingToolLists.get(id),
+                this.toolsListPageBytes,
+              )
+            : advertised;
+        await this.publish(page, tool, options, request);
       };
       const admission = this.currentAdmission();
       if (

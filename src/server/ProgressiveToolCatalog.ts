@@ -17,11 +17,10 @@ import {
 /** Per-connection visibility; canonical SDK handles retain validation and authority. */
 export class ProgressiveToolCatalog {
   readonly identity: CatalogIdentity;
-  private readonly tools: ReadonlyMap<
+  private readonly tools = new Map<
     string,
     { registered: RegisteredTool; description: string; search: string }
-  >;
-
+  >();
   constructor(
     registrations: ReadonlyMap<string, RegisteredTool>,
     identity: CatalogIdentity,
@@ -31,20 +30,20 @@ export class ProgressiveToolCatalog {
     this.identity = progressiveCatalogIdentity(identity);
     // Disabled family registrations are outside the discoverable scope. Never
     // let discovery re-enable a tool the caller excluded from this server.
-    this.tools = new Map(
-      [...registrations]
-        .filter(([, tool]) => tool.enabled)
-        .map(([name, registered]) => [
-          name,
-          {
-            registered,
-            description: (registered.description ?? "").slice(0, 240),
-            search:
-              `${name} ${name.replaceAll("_", " ")} ${registered.description ?? ""}`.toLowerCase(),
-          },
-        ]),
-    );
+    for (const [name, tool] of registrations) this.track(name, tool);
     this.reset();
+  }
+
+  /** New in-scope publications are immediately callable in this connection. */
+  track(name: string, registered: RegisteredTool): void {
+    if (!registered.enabled) return;
+    const description = registered.description ?? "";
+    this.tools.set(name, {
+      registered,
+      description: description.slice(0, 240),
+      search:
+        `${name} ${name.replaceAll("_", " ")} ${description}`.toLowerCase(),
+    });
   }
 
   /** A reused HTTP server starts each new transport with the hot inventory. */
@@ -125,7 +124,7 @@ export class ProgressiveToolCatalog {
           ? matches.length === 0
             ? "No matches. Try fewer or different task keywords, or browse without query."
             : "No remaining matches at this offset. Use offset 0 to restart this query, or select an earlier offset."
-          : "Call the returned tool by its original name using input_schema. Your client must refresh tools/list first; if it cannot, reconnect with REA_MCP_TOOL_CATALOG_PROFILE=full.",
+          : "Call the returned tool by its original name using input_schema. Your client must refresh tools/list first; if it cannot, reconnect with IA_MCP_TOOL_CATALOG_PROFILE=full.",
     };
     // This reply borrows read-only SDK schema projections for synchronous
     // encoding; validate the new reply without copying their complete trees.
@@ -145,7 +144,7 @@ export class ProgressiveToolCatalog {
           },
           {
             remediationAction:
-              "Reduce limit or request fewer exact names, then retry. For one oversized input contract, reconnect with REA_MCP_INPUT_SCHEMA_PROFILE=compact.",
+              "Reduce limit or request fewer exact names, then retry. For one oversized input contract, reconnect with IA_MCP_INPUT_SCHEMA_PROFILE=compact.",
           },
         ),
         false,

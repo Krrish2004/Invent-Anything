@@ -2,7 +2,7 @@
 name: invent-anything
 description: Use the standalone Invent Anything (IA) CLI or MCP server to plan, build, grow, and verify a software project in testable pieces. Use for a named invention, adopting an existing workspace, coordinating independent builds, or resuming an IA ledger.
 metadata:
-  version: "23.0.0"
+  version: "1.1.0"
 ---
 
 # Invent Anything
@@ -106,3 +106,7 @@ result. **Return to the parent project**, build with those tools, integrate,
 run original acceptance checks, verify files and ledger replay, and address
 failures. On a real blocker, preserve the exact next action and continue any
 independent authorized work. Report unmet requirements explicitly.
+
+## Engineering records across sessions
+
+If the engineering family is available, use `build_requirement_ledger` to preserve citations and observable checks. Attach exported REA evidence with `attach_project_evidence`. Keep missing inputs and falsifiable resolution conditions in `record_project_unknown`. Resume through `get_project_context` and review current claims, unknowns and changed requirements before repeating work. Use `expected_record_revision` for concurrent project record edits and `expected_revision` for the invention ledger. After testing the real product, record the execution scope with `record_acceptance_checkpoint`. Review `evaluate_requirement_coverage` against the original input yourself. Return to the parent product after tool provisioning.

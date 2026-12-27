@@ -1,0 +1,30 @@
+site_name: Invent Anything
+site_description: Plan, build and verify software with IA.
+repo_url: https://github.com/Krrish2004/Invent-Anything
+docs_dir: docs
+site_dir: .cache/docs-site
+theme:
+  name: mkdocs
+  color_mode: dark
+nav:
+  - Overview: README.md
+  - Installation: installation.md
+  - Architecture: architecture/README.md
+  - Guides:
+      - IA workflow: guides/invention/invent-anything.md
+      - Tool inventory: guides/invention/tool-inventory.md
+      - Tool Creator: guides/invention/tool-creator.md
+      - Engineering workflow: guides/invention/engineering.md
+      - Project operations: guides/invention/project-operations.md
+      - MCP tool discovery: guides/invention/mcp-discovery.md
+      - Invent from a name: guides/invention/invent-anything-from-a-name.md
+      - Reuse: guides/invention/invent-anything-reuse.md
+      - CI verification: guides/invention/invent-anything-ci.md
+  - Development:
+      - Product contract: specs/invention/autonomous-delivery/spec.md
+      - Local release qualification: development/release.md
+      - Engineering status: development/engineering-status.md
+exclude_docs: |
+  audits/
+hooks:
+  - scripts/docs-site-links.py

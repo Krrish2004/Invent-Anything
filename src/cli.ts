@@ -1,3 +1,7 @@
+import { registerRetainedResult } from "./cli/retainedResult.js";
+import { registerLifecycleCommands } from "./cli/lifecycleCommands.js";
+import { registerEngineeringCommands } from "./cli/engineeringCommands.js";
+import { ENGINEERING_INSTRUCTIONS } from "./contracts/engineeringInstructions.js";
 import { Cli, z } from "incur";
 
 import {
@@ -11,6 +15,7 @@ import { presentOmittableDefaults } from "./cli/omittableDefaults.js";
 import { registerTorrentCommands } from "./cli/torrentCommands.js";
 import type { CliInstance } from "./cli/types.js";
 import {
+  adaptCliOutputArgumentsForIncur,
   cliCompletionShell,
   normalizeCliArguments,
 } from "./cliBuiltinArguments.js";
@@ -32,8 +37,14 @@ export const createCli = (resultOutput?: CliResultOutput): CliInstance => {
     package: PRODUCT_IDENTITY.packageName,
     version: PRODUCT_IDENTITY.packageVersion,
     description:
-      "Plan, build, and verify inventions from your terminal or agent.",
+      "Plan, build, and verify inventions from your terminal or agent. For CSV or TSV use --format csv|tsv --filter-output rows --columns field1,field2.",
     globals: z.object({
+      retain: z
+        .boolean()
+        .default(false)
+        .describe(
+          "Store the unfiltered result privately for paged retrieval. --no-retain is the default.",
+        ),
       timings: z
         .boolean()
         .default(false)
@@ -41,7 +52,7 @@ export const createCli = (resultOutput?: CliResultOutput): CliInstance => {
     }),
     mcp: {
       command: PRODUCT_IDENTITY.mcpCommand,
-      instructions: "Choose the invention workflow that fits the user's goal.",
+      instructions: ENGINEERING_INSTRUCTIONS,
       // The standalone MCP server owns its tool contracts.
       tools: { exclude: ["*"] },
     },
@@ -71,6 +82,9 @@ export const createCli = (resultOutput?: CliResultOutput): CliInstance => {
   registerInventionCommandFamily(cli, logger);
   registerGuidedWorkflowCommands(cli, logger);
   registerTorrentCommands(cli, logger);
+  registerLifecycleCommands(cli, logger);
+  registerEngineeringCommands(cli, logger);
+  registerRetainedResult(cli, logger);
   presentOmittableDefaults(cli);
   if (resultOutput !== undefined) streamCliCommandResults(cli, resultOutput);
   return cli;
@@ -81,11 +95,20 @@ const SIGPIPE_EXIT_STATUS = 141;
 const isBrokenPipe = (cause: unknown): boolean =>
   cause instanceof Error && "code" in cause && cause.code === "EPIPE";
 
-/** Serve a one-shot command while allowing asynchronous stdout writes to drain. */
-export const runCli = async (args: string[]): Promise<void> => {
+function prepareCliArguments(args: string[]) {
   const completion = cliCompletionShell(process.env) !== undefined;
   const cliArgs = completion ? args : normalizeCliArguments(args);
   const outputOptions = parseCliOutputArguments(completion ? [] : cliArgs);
+  return {
+    completion,
+    outputOptions,
+    cliArgs: completion ? cliArgs : adaptCliOutputArgumentsForIncur(cliArgs),
+  };
+}
+
+/** Serve a one-shot command while allowing asynchronous stdout writes to drain. */
+export const runCli = async (args: string[]): Promise<void> => {
+  const { completion, outputOptions, cliArgs } = prepareCliArguments(args);
   const configurationError = cliConfigurationError(process.env);
   if (configurationError !== undefined) {
     process.stderr.write(`${configurationError}\n`);

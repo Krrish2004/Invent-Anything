@@ -26,6 +26,10 @@ Keep these records in the target project's docs. Names may follow that project's
 - **Toolset** with each operation, decision to reuse or build, baseline, input corpus, fidelity expectations, budgets, measurements, registry identity and limitations.
 - **Delivery and resume log** with tested revision, commands and results, failures, open work and the next permitted action.
 
+## Related audits
+
+See the [IA and REA comparison](../../../audits/2026-12-27-rea-comparison/README.md) for the measured feature inventory and candidate improvements. The comparison preserves the boundary between IA engineering operations, REA analysis and coding-host judgment.
+
 ## Integration order
 
 Keep old ledgers readable. Make the architecture-first prompt the route for new research-led projects. Use a separate research session or supplied evidence bundle for each approved reference. Route verified tooling through the same CLI and MCP workflows. Keep the host responsible for inputs and decisions that IA cannot observe. Advance automation by converting those decisions into tested contracts, starting with the outstanding checks below. Do not label an unfinished stage as automated.
@@ -33,3 +37,7 @@ Keep old ledgers readable. Make the architecture-first prompt the route for new 
 See the [verification checklist](tasks.md) and [Tool Creator guide](../../../guides/invention/tool-creator.md).
 
 Use the [project record template](project-record.md) to track a new delivery.
+
+## Engineering support in the 1.1.0 candidate
+
+See the [implementation and verification matrix](../../../development/engineering-status.md) for the ten workstreams. Keep reference analysis, provider sessions and environment execution in REA. The coding host transfers exported evidence to IA and uses the current workspace and revision to connect design, tool provisioning, implementation and product checks.

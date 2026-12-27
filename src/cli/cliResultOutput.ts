@@ -1,3 +1,4 @@
+import { retainResult } from "./retainedResult.js";
 import { constants } from "node:buffer";
 import type { Writable } from "node:stream";
 
@@ -124,6 +125,24 @@ const wrapCommand = (
           Symbol.for("incur.sentinel") in value
         )
           return value;
+        if (
+          context.globals &&
+          "retain" in context.globals &&
+          context.globals.retain === true &&
+          name !== "retained-result" &&
+          value !== undefined
+        ) {
+          try {
+            await retainResult(value);
+          } catch (cause) {
+            process.exitCode ||= 1;
+            process.stderr.write(
+              "IA could not retain the completed result: " +
+                (cause instanceof Error ? cause.message : "unknown failure") +
+                "\n",
+            );
+          }
+        }
         if (
           !(await output.write(value, {
             command: name,

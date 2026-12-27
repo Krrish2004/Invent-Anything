@@ -1,0 +1,64 @@
+# Local release qualification
+
+IA packages the CLI, MCP server, setup and host registration scripts, product guides, plugins, skill, and applicable notices. The local candidate uses version 1.1.0. Qualification runs on the maintainer's machine. A passing package check does not publish or tag a release.
+
+## Prepare the candidate
+
+Use the Node and npm versions declared in `.nvmrc` and `package.json`. Update the package and lockfile versions together. Update the same version in `server.json`, the three plugin manifests and the Invent Anything skill frontmatter, then regenerate and check the runtime constants.
+
+```sh
+npm run metadata:generate
+npm run metadata:check
+npm run docs:check
+npm run verify:dependencies
+npm run check:fast
+npm test
+```
+
+The package allowlist in `package.json` owns archive contents. Build the Windows addon only for an authorized Windows package and verify its artifact manifest on that platform. Record which platforms and real providers were exercised. [Contributing](../../CONTRIBUTING.md)
+
+## Inspect and start the tarball
+
+```sh
+npm run verify:package
+npm run verify:package:smoke
+```
+
+The first command inspects the npm pack file list. The second creates a real tarball, installs it with production dependencies in an isolated temporary prefix, and checks both CLI aliases, guided workflow discovery and MCP startup against the candidate version. It defaults to the local npm cache. If dependencies are missing from the cache, qualification can fetch them using `npm run verify:package:smoke -- --online`. Run the smoke check from a freshly built checkout. Keep the shipping package private until publication approval.
+
+Record the tarball version, file inventory, platform, test results, npm install outcome, MCP startup and any provider gaps next to the release notes. Use the [tool workflow verification guide](../architecture/README.md) for a real IA and REA integration check. Package dependencies retain their own licenses. [Notices](../../THIRD_PARTY_NOTICES.md)
+
+## Check the catalog and repeat builds
+
+After compiling, run `npm run catalog:record` to retrieve the full MCP catalog through stdio. It checks every advertised input and output schema and the canonical error schema, then saves the result under `.cache/tool-catalog.json`. Use it when reviewing changes to tools, discovery or schema presentation.
+
+`npm run build:cached` checks the current source, build settings, lockfile and compiled tree before reusing the previous successful build. A changed input or output triggers the regular build. Use one compilation process per checkout.
+
+`npm run audit:duplicates` and `npm run audit:dead-code` are opt-in reports. Put jscpd and Knip on PATH to run them. Check every finding against public entries, dynamic registration and fixtures before removing code. A finding in either report does not change the package's build status.
+
+## Produce a target-host archive
+
+On Windows x64, build the native addon with `npm run build:windows-native` and run `npm run package:windows`. On a Termux host running the supported Node.js and npm versions, run `npm run package:termux`. Both commands require a fresh IA build, run the local install smoke and retain a platform-labeled npm archive and SHA-256 file under `.cache/release/`. The resulting archive is installed with npm on the target host and uses that host's Node.js runtime. Run and report qualification on the relevant platform before distributing it.
+
+## Build the documentation site
+
+Use MkDocs to generate static HTML from the checked-in documentation. Run `npm run docs:build` to write the site to `.cache/docs-site`. Review it with `mkdocs serve` before publishing through your chosen host.
+
+## Exercise the engineering harness
+
+With a fresh build, run these checks from the repository root.
+
+| Command                                                                         | Evidence produced                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run fixture:project -- 512`                                                | Writes a temporary synthetic SRS with 512 rows, builds a requirement ledger, exports an archive and checks a preview import. The result prints the workspace for inspection and cleanup.                          |
+| `npm run test:mutations`                                                        | Runs project record tests on a temporary source copy. Checks that removing revision validation, reversing a metric delta and skipping an archive integrity check each fail the expected test.                     |
+| `npm run benchmark:catalog`                                                     | Compares the same guidance query and section read with full and progressive discovery. Includes listing pages, activation, refresh and warm calls. Add `-- --warm-relist` for clients that refresh on every turn. |
+| `node scripts/verify-tool-automation.mjs /absolute/path/to/rea/scripts/rea.mjs` | Runs both MCP servers with scripted agent answers and real compilation. Requires a built REA checkout and Rust.                                                                                                   |
+
+Keep the benchmark JSON with the run conditions. Token counts are estimates. GNU time reports server CPU and peak RSS where available. These measurements exclude model inference and do not predict a whole project's cost.
+
+## Rebuild the figures
+
+Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders six separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `workflow.png` and `discovery.png` under `docs/media/`.
+
+The discovery chart uses the [recorded benchmark](engineering-status.md#guidance-lookup-benchmark). If you update those measurements, change both labels and scale the progressive bar against the full-catalog value before rendering again. The Pulse recording and terminal screenshots document an earlier run and are maintained separately.

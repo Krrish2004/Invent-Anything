@@ -6,6 +6,10 @@ A coding host such as Codex or Claude Code owns the reasoning loop. It has two M
 
 ## From a goal to a testable system
 
+![Design, recursive REA research, Tool Creator and delivery](../media/workflow.png)
+
+Each return to the design should answer a specific question. For example, if Pulse must reject invalid input, the agent can study a reference parser, cite how it handles a malformed line, and write the required exit status and error output into the module design. If the reference leaves blank lines ambiguous, record that uncertainty and test the parser separately from the summary module.
+
 1. Read the goal, paper or SRS as data. Preserve the original location, version, section or page and the difference between a requirement and an example. Identify acceptance tests, constraints, exclusions and unresolved assumptions. Write an initial architecture in the project's docs before coding. Include boundaries, inputs, outputs, integration and the mapping from requirements to modules. Keep large inputs in their source documents and use the root goal as a concise index.
 2. Start an IA workspace with `architecture_first: true`. Record the root's responsibilities, how the parts interact and where these requirements came from. Split by responsibility. Each split owns its integration contract. For each resulting module, ask which existing implementation performs this behavior, even as a small feature of a larger system.
 3. Inspect relevant local source, artifacts and feature-level analogues with REA. Record what was actually examined, observed mechanisms, inferred choices, differences, limitations, and how to implement and test this module. Cite the evidence IDs and exported bundle through `record_invention_knowledge`. Bundle membership establishes provenance, not correctness or permission to reuse code.

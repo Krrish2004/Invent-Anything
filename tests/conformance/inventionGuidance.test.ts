@@ -1,3 +1,4 @@
+import { IA_TOOL_FAMILIES } from "../../src/config/iaMcpDiscoverySettings.js";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -18,6 +19,7 @@ const LEDGER_WORKFLOW = "references/ledger-workflow.md";
 const TOOL_NAMES = INVENTION_TOOL_CONTRACTS.map(({ name }) => name);
 const WORKFLOW_IDS = PROMPT_CONTRACTS.map(({ name }) => name);
 const ALLOWED = new Set<string>([
+  ...IA_TOOL_FAMILIES,
   ...TOOL_NAMES,
   ...CLI_COMMAND_NAMES,
   ...WORKFLOW_IDS,

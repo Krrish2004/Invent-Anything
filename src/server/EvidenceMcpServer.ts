@@ -8,7 +8,7 @@ import {
   catalogIdentityForToolFamilies,
   type createCatalogIdentity,
 } from "../catalogIdentity.js";
-import { toolFamilyId } from "../contracts/toolFamilies.js";
+import { allowsIaTool } from "../config/iaMcpCatalog.js";
 import type { ToolResultDelivery } from "./ToolResultDelivery.js";
 import type { McpOutputSchemaProfile } from "../config/mcpOutputSchemaProfile.js";
 import { EvidenceMcpServerCore } from "./EvidenceMcpServerCore.js";
@@ -18,7 +18,7 @@ import type { CompactInputSchemaPresentation } from "../contracts/compactInputSc
 export class EvidenceMcpServer extends EvidenceMcpServerCore {
   constructor(
     info: Implementation,
-    options: McpServerOptions,
+    options: McpServerOptions & { readonly toolsListPageBytes?: number },
     recordEvidence: EvidenceWriter["recordEvidence"] | undefined,
     delivery: ToolResultDelivery,
     compactPresentation: CompactInputSchemaPresentation | undefined = undefined,
@@ -49,9 +49,6 @@ export class EvidenceMcpServer extends EvidenceMcpServerCore {
    * cannot direct agents to calls that always fail.
    */
   override advertisesTool(name: string): boolean {
-    const families = this.advertisedToolFamilies;
-    if (families === undefined) return true;
-    const family = toolFamilyId(name);
-    return family !== undefined && families.has(family);
+    return allowsIaTool(this.advertisedToolFamilies, name);
   }
 }

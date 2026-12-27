@@ -8,6 +8,8 @@ The ledger's `complete` phase means the root's recorded build conditions are sat
 
 ## Guided workflows
 
+For large projects, keep a [versioned requirement matrix](project-operations.md#track-requirements-and-unknowns) and attach REA evidence as you investigate each module. On resumption, compare the latest checkpoints with the original request before scheduling new work. Use [installed guidance](engineering.md#find-an-installed-instruction) to retrieve a single section from the terminal or MCP.
+
 Use the native MCP prompt by name or call IA’s `guided_workflows` tool. Choose `invent_anything` for end-to-end work. For a checkpoint, select the smallest workflow that answers the current question. The coding host follows the instructions and calls the [underlying tools](tool-inventory.md). Listing and rendering leave the workspace unchanged and perform no research, downloads, builds or tests.
 
 | Workflow              | Use it to                                                           | What to take forward                                           |

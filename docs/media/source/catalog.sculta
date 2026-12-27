@@ -1,0 +1,11 @@
+# Section of a tool library with one module selected
+units("mm")
+rail=box(69,39,6)|bevel(vertical,3,segs=6)|move(0,0,-17)|color(0.13,0.24,0.35)
+def card(x,z)=box(6,34,35)|bevel(vertical,1.5,segs=4)|move(x,0,z)
+left=card(-27,3.5)|array(4,(9,0,0))|color(0.52,0.69,0.8)
+right=card(18,3.5)|array(2,(9,0,0))|color(0.52,0.69,0.8)
+marks=box(3,0.7,6,at=(-27,-17.35,14))|array(4,(9,0,0))|color(0.08,0.29,0.4)
+ends=box(3,0.7,6,at=(18,-17.35,14))|array(2,(9,0,0))|color(0.08,0.29,0.4)
+pins=inst(box(3,0.7,2)|color(0.04,0.74,0.74),at=[(9*i,-17.35,-7) for i in [-3,-2,-1,0,2,3]])
+chosen=card(9,26)|color(1,0.41,0.08)
+tag=box(3,0.7,6,at=(9,-17.35,36))|color(1,0.92,0.77)

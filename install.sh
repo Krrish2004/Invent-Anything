@@ -10,24 +10,30 @@ rea_rev=5dbc997d69e60b9b6b4578e7109ab53841825516
 root="${HOME:?HOME must be set}/.local/share/invent-anything"
 bin="$HOME/.local/bin"
 hosts=both
+clients=''
+approved_host_plan=''
+approved_current=''
 dry=false
 local_source=false
 path_setup=true
 die() { printf 'IA setup failed: %s\n' "$*" >&2; exit 1; }
 while (( $# )); do
   case "$1" in
-    --hosts) shift; hosts="${1:-}" ;;
+    --hosts) (( $# >= 2 )) || die "Choose both, codex, claude or none for --hosts. Auto and cursor are also supported."; shift; hosts="$1" ;;
+    --clients) (( $# >= 2 )) || die "Provide comma-separated client IDs for --clients."; shift; clients="$1" ;;
+    --approved-host-plan) (( $# >= 2 )) || die "Missing approved host plan."; shift; approved_host_plan="$1" ;;
+    --approved-current) (( $# >= 2 )) || die "Missing approved current release."; shift; approved_current="$1" ;;
     --dry-run) dry=true ;;
     --local) local_source=true ;;
     --no-path) path_setup=false ;;
     -h|--help)
-      echo "Usage: bash install.sh [--local] [--hosts both|codex|claude|none] [--no-path] [--dry-run]"
+      echo "Usage: bash install.sh [--local] [--hosts auto|both|codex|claude|cursor|none] [--clients id,...] [--no-path] [--dry-run]"
       exit 0 ;;
     *) die "Unknown option $1. Try --help." ;;
   esac
   shift
 done
-case "$hosts" in both|codex|claude|none) ;; *) die "Choose both, codex, claude or none for --hosts." ;; esac
+case "$hosts" in auto|both|codex|claude|cursor|none) ;; *) die "Choose both, codex, claude or none for --hosts. Auto and cursor are also supported." ;; esac
 case "$(uname -s)" in Linux|Darwin) ;; *) die "Use Linux, macOS or a Linux shell inside WSL." ;; esac
 for cmd in git node npm tar; do command -v "$cmd" >/dev/null || die "Install $cmd and retry."; done
 node -e 'const [major,minor,patch]=process.versions.node.split(".").map(Number);const at=(m,p)=>minor>m||(minor===m&&patch>=p);process.exit((major===22&&at(23,4))||(major===24&&at(22,1))||(major===26&&at(12,1))||major>26?0:1)' || die "Node.js $(node -v) is unsupported. Use Node 24.22.1 or newer in the 24.x line."
@@ -36,13 +42,15 @@ if $local_source; then
   source_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-install.sh}")" && pwd -P)"
   [[ -f "$source_dir/scripts/ia.mjs" ]] || die "Run --local from an IA source checkout."
   revision=local
+elif $dry; then
+  revision=main
 else
   command -v curl >/dev/null || die "Install curl and retry."
   revision="$(git ls-remote "https://github.com/$repo.git" refs/heads/main | cut -f1)" || die "Could not reach $repo."
   [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || die "Could not identify the IA source revision."
 fi
 printf 'Install IA (%s) and build REA (%s) from source.\n' "$revision" "$rea_rev"
-printf 'Location: %s\nLaunchers: %s/{ia,rea}\nMCP servers and skills: %s\n' "$root" "$bin" "$hosts"
+printf 'Location: %s\nLaunchers: %s/{ia,rea}\nMCP servers and skills: %s\n' "$root" "$bin" "${clients:-$hosts}"
 profile=''
 if $path_setup && [[ ":${PATH}:" != *":$bin:"* ]]; then
   shell_name="${SHELL:-bash}"
@@ -80,6 +88,11 @@ export HUSKY=0 TURBO_TELEMETRY_DISABLED=1
 export GOMAXPROCS="${GOMAXPROCS:-3}" GOMEMLIMIT="${GOMEMLIMIT:-2800MiB}"
 key="$revision $rea_rev $node_bin"
 active="$root/current"
+if [[ -n "$approved_host_plan" ]]; then
+  [[ "$approved_host_plan" =~ ^[a-f0-9]{64}$ ]] || die "Invalid approved host plan."
+  current_target="$("$node_bin" -e 'const fs=require("node:fs"),path=require("node:path");const current=process.argv[1];try{process.stdout.write(path.resolve(path.dirname(current),fs.readlinkSync(current)))}catch(error){if(error.code!=="ENOENT")throw error}' "$active")"
+  [[ "$current_target" == "$approved_current" ]] || die "The active installation changed. Preview setup again."
+fi
 if ! $local_source && [[ -f "$active/.ia-release" && "$(cat "$active/.ia-release")" == "$key" ]]; then
   echo "This revision is installed. Checking both servers."
   release="$active"
@@ -89,7 +102,7 @@ else
   mkdir "$release/ia" "$release/rea" "$release/bin"
   echo "[1/4] Fetching IA and REA sources"
   if $local_source; then
-    (cd "$source_dir" && tar -cf - package.json package-lock.json .npmrc .nvmrc tsconfig.json tsconfig.build.json src scripts skills bridge examples LICENSE README.md) | tar -xf - -C "$release/ia"
+    (cd "$source_dir" && tar -cf - package.json package-lock.json .npmrc .nvmrc tsconfig.json tsconfig.build.json src scripts skills bridge examples docs/guides/invention docs/specs/invention docs/architecture docs/installation.md docs/development .claude/agents mcp.json THIRD_PARTY_NOTICES.md .claude-plugin .codex-plugin .cursor-plugin server.json LICENSE README.md install.sh) | tar -xf - -C "$release/ia"
   else
     curl -fsSL --retry 3 "https://codeload.github.com/$repo/tar.gz/$revision" | tar -xz --exclude="*/Future-Work" --strip-components=1 -C "$release/ia"
   fi
@@ -118,17 +131,11 @@ for name in rea ia; do
   ' || die "$name MCP check failed."
 done
 echo "[4/4] Connecting coding hosts"
-register_hosts() { "$node_bin" "$release/ia/scripts/register-hosts.mjs" "$active" "$hosts"; }
-# Keep first-install links valid even if a host rejects its configuration.
-updating=false
-if [[ -L "$active" ]]; then updating=true; register_hosts; fi
-if [[ -n "$stage" ]]; then
-  "$node_bin" -e 'const fs=require("node:fs");const [dest,path]=process.argv.slice(1);const link=path+"."+process.pid;fs.symlinkSync(dest,link);fs.renameSync(link,path)' "$stage" "$active"
+if [[ -n "$clients" ]]; then
+  IA_APPROVED_HOST_PLAN="$approved_host_plan" "$node_bin" "$release/ia/scripts/register-hosts.mjs" --activate "$release" "$active" "$hosts" "$clients"
+else
+  IA_APPROVED_HOST_PLAN="$approved_host_plan" "$node_bin" "$release/ia/scripts/register-hosts.mjs" --activate "$release" "$active" "$hosts"
 fi
-for name in ia rea; do
-  if [[ ! -L "$bin/$name" ]]; then ln -s "$active/bin/$name" "$bin/$name"; fi
-done
-if ! $updating; then register_hosts; fi
 if [[ -n "$profile" ]]; then
   marker='# Invent Anything user commands'
   if ! grep -Fqx "$marker" "$profile" 2>/dev/null; then

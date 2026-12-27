@@ -4,33 +4,40 @@
 
 [![npm version](https://img.shields.io/npm/v/ia-agents?label=ia-agents)](https://www.npmjs.com/package/ia-agents)
 
-Give Claude Code or Codex a goal, research paper or software requirements specification. **Invent Anything (IA)** keeps the architecture, research evidence, build history and verification results together as the agent works toward a tested product.
+Give **Codex or Claude Code** a goal, a research paper or a software requirements specification. Invent Anything (IA) helps the agent turn it into a design, study how existing software solves each problem, build missing tools and test the result against the original request.
 
-[Install](#install) · [Watch the demo](#see-it-work) · [Workflow guide](docs/guides/invention/invent-anything.md) · [Tool Creator](docs/guides/invention/tool-creator.md) · [All documentation](docs/README.md)
+IA keeps the architecture, decisions, open questions and test results in your workspace. [Reverse Engineer Anything (REA)](https://github.com/morluto/rea) supplies the research tools. Your coding agent uses both MCP servers and decides what still needs work.
+
+[Install](#install) · [Try a project](#start-a-project) · [Demo](#see-it-work) · [47 built-in tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Documentation](docs/README.md)
 
 ## Install
 
-Choose one installation method. Both use Node.js 24.22.1 with npm and include [Reverse Engineer Anything (REA)](https://github.com/morluto/rea), IA’s required research companion.
-
-### Install the CLIs with npm
-
-```sh
-npm install -g ia-agents rea-agents
-```
-
-This installs the latest releases of [ia-agents](https://www.npmjs.com/package/ia-agents) and [rea-agents](https://www.npmjs.com/package/rea-agents). Run `ia mcp doctor --json` to check IA, then [connect both servers](#connect-an-mcp-client) in your coding host.
-
-### Set up Codex and Claude Code automatically
-
-For a new machine, use the source installer on Linux, macOS or WSL. You’ll also need Bash, curl, Git and tar. Run as your normal user.
+**Use the source installer for the 1.1.0 candidate.** Run this as a regular user on Linux, macOS or WSL with Node.js 24.22.1, npm, Bash, Git, curl and tar available.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.sh | bash
 ```
 
-The [installer](install.sh) builds IA from the main branch and REA from a pinned source revision. It adds both commands, connects both MCP servers and installs their skills for Codex and Claude Code. Restart your terminal and coding host. You need a signed-in coding host to drive the workflow.
+The [installer](install.sh) builds IA from `main` and REA from a pinned source revision. It checks both MCP servers, registers them with Codex and Claude Code, and links their skills. Restart your terminal and coding host, then check both connections.
 
-[Preview changes, choose a host, update or uninstall](docs/installation.md)
+```sh
+ia doctor --check-mcp --json
+```
+
+Look for `"healthy":true` and both server versions. Use `ia capabilities --json` to check other clients. IA lists **40 client definitions**, with automatic registration for nine and manual instructions for the rest. [Preview changes, choose clients, update or uninstall](docs/installation.md).
+
+<details>
+<summary>Install from a checkout or use the older npm release</summary>
+
+From a source checkout, run `bash install.sh --local --hosts both` to build that checkout with REA.
+
+The [published IA 1.0.0 package](https://www.npmjs.com/package/ia-agents/v/1.0.0) has 22 built-in tools and one prompt. The 1.1.0 candidate is available from source only. To use the older CLIs, run the following command and [connect the servers manually](#connect-an-mcp-client).
+
+```sh
+npm install -g ia-agents@1.0.0 rea-agents
+```
+
+</details>
 
 ## Start a project
 
@@ -38,17 +45,21 @@ Open a project directory in your coding host. Try this request with the Invent A
 
 > Build Pulse, a CLI that reads one number per line from standard input and prints the count and mean as JSON. Reject invalid lines with a useful error. Use IA to design the architecture first. Research comparable implementations with REA, document the design, then build and test the CLI. Show me the result for 3, 6 and 9.
 
-For a paper or SRS, supply its path as `source_reference` and set `input_kind` in the prompt. Give the host access to the document and the reference implementations you want it to study.
+For a paper or SRS, supply its path as `source_reference` and set `input_kind` in the prompt. The agent identifies relevant implementations and asks you for a specific missing source, version or authorized local copy when necessary.
 
 ### Choose a workflow
 
 In the source build, run `ia guided-workflows --json` or call `guided_workflows` with `{"action":"list"}`. Use `invent_anything` for the full project or choose a focused prompt such as `research_module`, `create_toolset` or `verify_delivery`. [See all nine workflows and examples](docs/guides/invention/invent-anything.md#guided-workflows).
 
+### Continue after an interruption
+
+Open the same workspace and choose `resume_invention`. Ask the agent to compare the current design with the original request, review unresolved questions and continue from the last verified step. The [project records guide](docs/guides/invention/project-operations.md) covers requirement changes, evidence bundles and handoff to another workspace.
+
 ## See it work
 
 [![Watch Pulse go from design to verification](docs/media/demo.gif)](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)
 
-**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · The demo shows a real Pulse run using source version 23.0.0. The first public npm release is [1.0.0](https://www.npmjs.com/package/ia-agents/v/1.0.0). The parser and summary module passed integration, all five tests passed, and the CLI returned `{"count":3,"mean":6}`.
+**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · The demo shows a real Pulse run using source version 23.0.0. The parser and summary module passed integration, all five tests passed, and the CLI returned `{"count":3,"mean":6}`.
 
 | Architecture at revision 7                                                                                  | Project verification                                                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -56,9 +67,11 @@ In the source build, run `ia guided-workflows --json` or call `guided_workflows`
 
 ## How the agent works
 
+![IA maps requirements to modules, REA studies each mechanism, Tool Creator supplies missing tools, and the host verifies delivery.](docs/media/workflow.png)
+
 1. **Design the product.** The host turns the original request into responsibilities, interfaces and acceptance checks. IA records them in the workspace ledger.
 2. **Research each module.** The host uses REA to inspect existing software and records implementation details and evidence in the architecture. For unfamiliar behavior, it decomposes the module and repeats the process. Unresolved questions stay visible.
-3. **Prepare the tools.** The host checks what it can reuse. [Tool Creator](docs/guides/invention/tool-creator.md) helps it develop lightweight, Rust-first alternatives for missing operations, compare them with references and publish qualified tools on the same IA server.
+3. **Prepare the tools.** Once the design is ready, the host checks what it can reuse. [Tool Creator](docs/guides/invention/tool-creator.md) helps it develop lightweight, Rust-first alternatives for missing operations, compare them with references and publish qualified tools on the same IA server. The agent then returns to the parent project.
 4. **Build and verify.** IA tracks changes, runs checks and reports failures. The host compares the working product with the original request, decides whether the design still fits and continues wherever work remains.
 
 Read the [architecture walkthrough](docs/architecture/README.md), [product contract](docs/specs/invention/autonomous-delivery/spec.md) and [outstanding verification work](docs/specs/invention/autonomous-delivery/tasks.md). The Pulse example demonstrates a bounded workflow. Delivery of arbitrary projects still depends on the coding model, available evidence and test coverage.
@@ -96,9 +109,22 @@ The source installer configures Claude Code and Codex automatically. If you inst
 | Invent Anything           | `ia`    | `mcp`     |
 | Reverse Engineer Anything | `rea`   | `mcp`     |
 
-Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#verify-the-installation).
+Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#diagnose-a-setup).
 
-The source checkout provides [25 built-in tools](docs/guides/invention/tool-inventory.md) and [nine guided workflows](docs/guides/invention/invent-anything.md#guided-workflows). The npm release `ia-agents@1.0.0` provides 22 tools and the `invent_anything` prompt. Both also expose locally published tools.
+### Choose how tools load
+
+The default catalog advertises all 47 built-in tools plus any tools you publish locally. Clients that refresh their tool list can start with a smaller catalog and use `discover_tools` to activate more tools on demand. Preview the change, apply it, then restart the MCP connection.
+
+```sh
+ia config --set IA_MCP_TOOL_CATALOG_PROFILE=hot-cold --json
+ia config --set IA_MCP_TOOL_CATALOG_PROFILE=hot-cold --apply --json
+```
+
+![Estimated context for one guidance lookup was 311,077 tokens with the full catalog and 72,582 with progressive discovery.](docs/media/discovery.png)
+
+In this [local benchmark](docs/development/engineering-status.md#guidance-lookup-benchmark), both profiles returned the same section. Repeat lookups with the catalog already loaded used an estimated 718 tokens in either profile. Actual model usage depends on the client and task.
+
+See [MCP discovery, resource templates and completions](docs/guides/invention/mcp-discovery.md) and [settings, search and saved CLI results](docs/guides/invention/engineering.md).
 
 Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
 
@@ -108,6 +134,8 @@ Build the checkout first. Claude Code and Codex plugin manifests use the checkou
 
 ## Documentation and development
 
+- [What was tested and what remains open](docs/development/engineering-status.md)
+- [IA and REA capability audit](docs/audits/2026-12-27-rea-comparison/README.md)
 - [Workflow guide](docs/guides/invention/invent-anything.md)
 - [Automated planning and building](docs/guides/invention/invent-anything-from-a-name.md)
 - [Guides and specifications](docs/README.md)
@@ -115,4 +143,4 @@ Build the checkout first. Claude Code and Codex plugin manifests use the checkou
 
 Run `npm run check:fast` for static checks and `npm test` for the test suite.
 
-The header assembly was [modeled in Sculta](docs/media/source/core.sculta). [Rebuild the figure](docs/media/source/render.sh) with Sculta and librsvg.
+The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, workflow and discovery figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).

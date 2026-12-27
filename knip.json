@@ -1,0 +1,10 @@
+{
+  "entry": [
+    "src/main.ts",
+    "scripts/*.mjs",
+    "scripts/lint/index.mjs",
+    "src/**/*.test.ts",
+    "tests/**/*.test.ts"
+  ],
+  "project": ["src/**/*.ts", "scripts/**/*.mjs", "tests/**/*.ts"]
+}

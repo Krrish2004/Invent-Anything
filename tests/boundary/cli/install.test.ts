@@ -91,3 +91,103 @@ it.runIf(supported).each(["ia", "rea"])(
     expect(await readdir(dirname(bin))).toEqual(["bin"]);
   },
 );
+
+it.runIf(supported)(
+  "stages and checks a local pair, then activates only after client registration succeeds",
+  async () => {
+    const root = await createTestTempDirectory("ia-source-install-");
+    const home = join(root, "fixture home");
+    const guards = join(root, "isolated commands");
+    await mkdir(home);
+    await mkdir(guards);
+    const source = await readFile(install, "utf8");
+    const revision = /^rea_rev=([a-f0-9]{40})$/m.exec(source)?.[1];
+    expect(revision).toBeDefined();
+    const nodeModules = fileURLToPath(
+      new URL("../../../node_modules", import.meta.url),
+    );
+    await writeFile(
+      join(guards, "git"),
+      `#!/bin/sh
+set -eu
+test "$1" = -C
+case "$3" in
+  init|fetch) ;;
+  checkout)
+    mkdir -p "$2/scripts" "$2/skills/reverse-engineer-anything"
+    printf '%s\n' 'console.log(JSON.stringify({healthy:true,server:{name:"rea",version:"fixture"},inventory:{tools:{observed:1}}}));' > "$2/scripts/rea.mjs"
+    printf '%s\n' '# REA fixture skill' > "$2/skills/reverse-engineer-anything/SKILL.md"
+    ;;
+  rev-parse) printf '%s\n' '${revision}' ;;
+  *) exit 97 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    await writeFile(
+      join(guards, "npm"),
+      `#!/bin/sh
+set -eu
+case "$1" in
+  ci) ln -s "$IA_FIXTURE_NODE_MODULES" node_modules ;;
+  run)
+    test "$2" = build
+    if [ -f scripts/ia.mjs ]; then
+      test -f .codex-plugin/plugin.json
+      test -f mcp.json
+      test -f .claude/agents/ia-builder.md
+      test -f docs/specs/invention/autonomous-delivery/spec.md
+      test -f server.json
+      test -d docs/guides/invention
+      mkdir -p dist
+      printf '%s\n' 'export function runEntrypoint() { console.log(JSON.stringify({ok:true,server:{name:"ia",version:"fixture"},tools:{observed:1}})); }' > dist/main.js
+    fi
+    ;;
+  *) exit 97 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const run = () =>
+      execute("bash", [install, "--local", "--hosts", "codex", "--no-path"], {
+        env: {
+          HOME: home,
+          PATH: [
+            guards,
+            dirname(process.execPath),
+            process.env.PATH ?? "",
+          ].join(delimiter),
+          IA_FIXTURE_NODE_MODULES: nodeModules,
+        },
+        timeout: 10_000,
+      });
+    const codex = join(home, ".codex", "config.toml");
+    await mkdir(dirname(codex));
+    const conflict = '[mcp_servers.ia]\ncommand = "foreign"\n';
+    await writeFile(codex, conflict);
+    const releases = join(
+      home,
+      ".local",
+      "share",
+      "invent-anything",
+      "releases",
+    );
+    await expect(run()).rejects.toMatchObject({
+      stderr: expect.stringContaining("conflicts"),
+    });
+    expect(await readFile(codex, "utf8")).toBe(conflict);
+    expect(await readdir(releases)).toEqual([]);
+    expect(await readdir(join(home, ".local", "bin"))).toEqual([]);
+
+    await writeFile(codex, 'model = "existing"\n');
+    const { stdout } = await run();
+    expect(stdout).toContain("ia fixture ready");
+    expect(stdout).toContain("rea fixture ready");
+    expect(stdout).toContain("Installed IA and REA.");
+    expect(await readdir(join(home, ".local", "bin"))).toEqual(["ia", "rea"]);
+    expect(await readFile(codex, "utf8")).toContain(
+      join(dirname(releases), "current", "bin", "ia"),
+    );
+    expect(await readdir(releases)).toHaveLength(1);
+  },
+);

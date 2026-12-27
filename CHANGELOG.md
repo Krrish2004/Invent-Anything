@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 candidate
+
+- Add progressive MCP discovery, guidance search, project resources, argument completion and CLI result retention.
+- Track evidence, requirement changes, open questions and measured product results across sessions.
+- Add setup, diagnostics, updates and removal with 40 client definitions, including nine automatic registration routes.
 
 - Define the [autonomous delivery contract](docs/specs/invention/autonomous-delivery/spec.md) and track qualification separately from implementation.
 - Add Tool Creator automation with agent-directed discovery, recursive REA analysis, Rust-first trials, comparison against pinned references, bounded retries and reusable MCP publication.
 - Report whether the toolset is complete or blocked and direct the host back to the parent product.
+- Synchronize package, MCP server and skill versions. Validate archive contents and smoke-test a local installation before release.
 
 ## 23.0.0
 

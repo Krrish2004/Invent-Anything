@@ -1,0 +1,14 @@
+{
+  "gitignore": true,
+  "gitignoreFile": ".gitignore",
+  "mode": "strict",
+  "minLines": 12,
+  "minTokens": 80,
+  "reporters": ["console"],
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.fixture.ts",
+    "**/generatedPackageMetadata.ts"
+  ],
+  "path": ["src", "scripts"]
+}

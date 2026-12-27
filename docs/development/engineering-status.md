@@ -1,0 +1,41 @@
+# IA 1.1.0 engineering status
+
+This is an unpublished source candidate. Its default catalog contains 47 built-in tools, nine guided prompts and seven resource templates. The CLI has 66 primary command names. Published npm 1.0.0 and the dated [REA comparison](../audits/2026-12-27-rea-comparison/README.md) describe earlier builds.
+
+## Implementation and verification
+
+| Area                                                            | What changed                                                                                                       | Evidence and limits                                                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. [Discovery](../guides/invention/mcp-discovery.md)            | Full and progressive catalogs, five families, paging, activation and refresh                                       | Tested activation, exclusion, stale cursors, dynamic publication and restart. Clients that cannot refresh should keep the full catalog.                                                         |
+| 2. [Guidance](../guides/invention/engineering.md)               | Startup instructions, section search and reading, shared CLI and prompt workflows                                  | Tested matching CLI and MCP results and rejection of unrelated cursors.                                                                                                                         |
+| 3. [MCP and output](../guides/invention/tool-inventory.md)      | Scoped resources and argument completion, result schemas, CSV, TSV and retained UTF-8 pages                        | Checked schema conversion, SDK requests and a fresh Codex catalog. Other clients need their own compatibility checks.                                                                           |
+| 4. [Lifecycle](../installation.md)                              | Setup plans, backup, rollback, diagnostics, config recovery, update and removal                                    | A temporary Linux home built IA and pinned REA from source, registered Codex and Claude Code, passed both MCP checks and removed managed links. Local fixtures test conflicts and npm failures. |
+| 5. [Project handoff](../guides/invention/project-operations.md) | REA attachments, portable archives, saved selections and context                                                   | Tested preview, tampering, cross-workspace import and session reset. Archives require a separate product checkout and any external inputs.                                                      |
+| 6. Unknowns                                                     | Questions, search history, user requests, independent next steps and rechecks                                      | Tests exercise resolution, revision changes and missing evidence. The host chooses references and assesses their relevance.                                                                     |
+| 7. Changes and coverage                                         | Cited requirement versions, node changes, coverage and metric comparisons                                          | Tests exercise changes and stale writes. The host judges whether behavior drifted.                                                                                                              |
+| 8. Acceptance                                                   | Checkpoints link product results to REA evidence, conditions and requirements                                      | Tested with controlled evidence fixtures. Live environment capture and platform-specific user journeys require separate qualification through REA.                                              |
+| 9. [Release engineering](release.md)                            | Metadata, tarball smoke checks, local site, catalog generation, caching, fixtures, mutation and benchmark commands | Tested on Linux. Windows and Termux archive commands require target hosts. Duplication and unused-export reports are diagnostic. GitHub Actions remain disabled.                                |
+| 10. Client routes                                               | Nine automatic routes and 31 manual definitions                                                                    | Config fixtures and a local Codex discovery check cover part of the matrix. Registration does not demonstrate an actual session in all 40 clients.                                              |
+
+## Reproduce the checks
+
+Use [release qualification](release.md) for the commands and the [delivery checklist](../specs/invention/autonomous-delivery/tasks.md) for open demonstrations. The source installation check used Node.js 24.22.1 and REA commit `5dbc997d69e60b9b6b4578e7109ab53841825516` (7.1.0). A separate automation check used the local REA checkout, scripted coding answers and real Rust compilation. The test exercised two tools and a retry. Another test verified discovery after restart and reuse. These runs do not establish performance on a large production application or independent delivery by a live coding agent.
+
+## Local results on 27 December 2026
+
+The Linux test run passed 7,141 tests across 611 files. After the last setup, cache and project-record changes, the focused run passed 106 tests across 20 files. Type checking and lint completed with warnings. The three isolated mutation checks detected all three intended faults. A generated 512-row project passed export and import preview. A second live source installation used interactive approval. Repeating registration preserved both host configuration files byte for byte. Uninstall removed both launcher links. The 2,300-file npm archive passed offline installation, CLI startup and MCP inventory checks.
+
+### Guidance lookup benchmark
+
+`npm run benchmark:catalog` searched for “architecture first” and read the same section under both profiles. The table reports medians over five fresh server processes per profile on Node.js 24.22.1. Each process repeated the lookup three times with its catalog loaded. Cold measurements include initialization, listing pages, discovery and refresh where applicable. Operating system caches remained warm.
+
+| Measurement                                  |        Full |    Hot-cold |
+| -------------------------------------------- | ----------: | ----------: |
+| Estimated cold context tokens                |     311,077 |      72,582 |
+| Estimated warm context tokens                |         718 |         718 |
+| Cold elapsed time                            |    1,272 ms |    1,024 ms |
+| Warm elapsed time                            |     5.03 ms |     5.31 ms |
+| Server CPU for one cold and three warm tasks |    1,650 ms |    1,380 ms |
+| Peak server RSS                              | 310,400 KiB | 289,588 KiB |
+
+The estimate counts instructions, schemas, arguments and one structured copy of each result. The benchmark made no model calls. Actual billed tokens and aggregate process-family memory were unmeasured. Other workflows can require different tools and more refreshes. Full discovery remains the compatibility default.

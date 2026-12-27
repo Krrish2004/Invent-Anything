@@ -1,0 +1,9 @@
+# Module contracts and their evidence
+units("mm")
+def page(z)=box(54,43,4)|bevel(vertical,4,segs=8)|move(0,0,z)
+base=page(-16)|color(0.13,0.25,0.38)
+middle=page(-2)|color(0.03,0.67,0.7)
+cover=page(12)|color(0.79,0.88,0.96)
+title=box(17,4,1,at=(-11,12,14.5))|color(1,0.4,0.06)
+lines=inst(box(38,2,1)|color(0.19,0.34,0.45),at=[(0,4-6*i,14.5) for i in range(3)])
+tab=box(14,3,1,at=(12,-14,14.5))|color(0.03,0.61,0.68)

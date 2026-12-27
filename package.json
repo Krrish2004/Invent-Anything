@@ -1,6 +1,6 @@
 {
   "name": "ia-agents",
-  "version": "23.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Invent Anything from the terminal or an MCP client",
   "license": "MIT",
@@ -15,33 +15,66 @@
   "packageManager": "npm@11.16.0",
   "files": [
     "dist",
+    "install.sh",
     "scripts/ia.mjs",
+    "scripts/register-hosts.mjs",
+    "scripts/lifecycle.mjs",
+    "scripts/lib/hostClients.mjs",
+    "scripts/lib/installationLifecycle.mjs",
     "examples",
-    "docs/specs/invention/autonomous-delivery",
+    "docs/README.md",
+    "docs/installation.md",
+    "docs/architecture",
+    "docs/media/architecture.png",
+    "docs/media/demo.gif",
+    "docs/media/hero.png",
+    "docs/media/workflow.png",
+    "docs/media/discovery.png",
+    "docs/media/terminal.png",
+    "docs/development",
+    "docs/guides/invention",
+    "docs/specs/invention",
     "skills",
     "bridge",
     "mcp.json",
+    "server.json",
     ".claude-plugin",
     ".cursor-plugin",
     ".codex-plugin",
     ".claude/agents",
     "native/windows/build/manifest.json",
     "native/windows/build/rea-windows-x64.node",
-    "scripts/verify-windows-native-artifact.mjs"
+    "scripts/verify-windows-native-artifact.mjs",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "prepare": "husky",
-    "build": "node scripts/run-typescript.mjs -p tsconfig.build.json",
-    "build:cached": "npm run build",
+    "build": "npm run metadata:check && node scripts/run-typescript.mjs -p tsconfig.build.json",
+    "build:cached": "node scripts/build-cached.mjs",
     "typecheck": "node scripts/run-typescript.mjs --noEmit",
     "lint": "oxlint src tests scripts",
     "test": "npm run build && vitest run",
     "test:local": "vitest run",
     "test:focused": "npm run build && vitest run",
-    "check:fast": "npm run typecheck && npm run lint",
+    "check:fast": "npm run metadata:check && npm run typecheck && npm run lint",
     "check:pr": "npm run check:fast && npm test",
     "build:windows-native": "node scripts/build-windows-native.mjs",
-    "verify:windows-native:artifact": "node scripts/verify-windows-native-artifact.mjs"
+    "verify:windows-native:artifact": "node scripts/verify-windows-native-artifact.mjs",
+    "metadata:generate": "node scripts/generate-package-metadata.mjs",
+    "metadata:check": "node scripts/generate-package-metadata.mjs --check",
+    "verify:package": "node scripts/verify-candidate-package.mjs",
+    "verify:package:smoke": "node scripts/verify-candidate-package.mjs --smoke",
+    "package:windows": "node scripts/verify-candidate-package.mjs --platform=windows",
+    "package:termux": "node scripts/verify-candidate-package.mjs --platform=termux",
+    "verify:dependencies": "npm ls --omit=dev --depth=0",
+    "docs:check": "node scripts/check-docs.mjs",
+    "docs:build": "mkdocs build --strict",
+    "catalog:record": "node scripts/record-tool-catalog.mjs",
+    "audit:duplicates": "jscpd --config .jscpd.json",
+    "audit:dead-code": "knip --include files,exports,types",
+    "test:mutations": "node scripts/project-mutations.mjs",
+    "fixture:project": "node scripts/project-fixture.mjs",
+    "benchmark:catalog": "node scripts/benchmark-catalog.mjs"
   },
   "lint-staged": {
     "*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}": [
@@ -87,5 +120,13 @@
     "oxlint": "1.87.0",
     "typescript": "7.0.2",
     "vitest": "5.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Krrish2004/Invent-Anything.git"
+  },
+  "homepage": "https://github.com/Krrish2004/Invent-Anything",
+  "bugs": {
+    "url": "https://github.com/Krrish2004/Invent-Anything/issues"
   }
 }

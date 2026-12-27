@@ -236,7 +236,7 @@ export function* formatDelimitedOutputParts({
   lineEnding,
   format,
 }: PreparedDelimitedOutput): Generator<string> {
-  yield `# rea-delimited-v1 ${JSON.stringify(metadata)}${lineEnding}`;
+  yield `# ia-delimited-v1 ${JSON.stringify(metadata)}${lineEnding}`;
   yield `${encodedHeaders.join(delimiter)}${lineEnding}`;
   for (const row of rows)
     yield `${row

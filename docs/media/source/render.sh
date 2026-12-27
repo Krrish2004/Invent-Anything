@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 work=$(mktemp -d)
-trap 'rm -f "$work/core.png" "$work/hero.svg"; rmdir "$work"' EXIT
+trap 'rm -- "$work"/*; rmdir "$work"' EXIT
 sculta eval --strict --scene --view iso --size 1200 --render "$work/core.png" core.sculta
 cat > "$work/hero.svg" <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1700" height="600">
@@ -26,3 +26,61 @@ cat > "$work/hero.svg" <<SVG
 </svg>
 SVG
 rsvg-convert "$work/hero.svg" -o ../hero.png
+for scene in layers lens drive product catalog; do
+  sculta eval --strict --scene --view iso --size 1050 --render "$work/$scene.png" "$scene.sculta"
+done
+
+# Crop the viewport label and keep the full geometry. Place labels separately
+# so they stay sharp at both README and documentation-site widths.
+scene_image() {
+  local scene=$1 x=$2 y=$3 size=$4
+  local data
+  data=$(base64 < "$work/$scene.png" | tr -d '\n')
+  printf '<svg x="%s" y="%s" width="%s" height="%s" viewBox="0 46 1050 1004" preserveAspectRatio="xMidYMin slice" overflow="hidden"><image width="1050" height="1050" xlink:href="data:image/png;base64,%s"/></svg>\n' "$x" "$y" "$size" "$size" "$data"
+}
+cat > "$work/workflow.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1680" height="540" font-family="Inter" fill="#112b43">
+<rect width="100%" height="100%" fill="#f6f8fc"/>
+<path stroke="#c8d4e0" stroke-width="2" d="M420 45v450 M840 45v450 M1260 45v450"/>
+$(scene_image layers 60 70 300)
+$(scene_image lens 480 70 300)
+$(scene_image drive 900 70 300)
+$(scene_image product 1320 70 300)
+<g font-family="DejaVu Sans Mono" font-size="23" fill="#12666a" letter-spacing="2">
+<text x="44" y="58">01 / IA</text><text x="464" y="58">02 / REA</text>
+<text x="884" y="58">03 / TOOL CREATOR</text><text x="1304" y="58">04 / HOST + IA</text>
+</g>
+<g font-size="37" font-weight="bold" letter-spacing="-1">
+<text x="44" y="422">Design</text><text x="464" y="422">Research</text>
+<text x="884" y="422">Equip</text><text x="1304" y="422">Deliver</text>
+</g>
+<g font-size="25" fill="#344e66">
+<text x="44" y="467">Map the requirements</text><text x="44" y="499">to modules and tests.</text>
+<text x="464" y="467">Study each mechanism.</text><text x="464" y="499">Split unresolved parts.</text>
+<text x="884" y="467">Reuse existing tools.</text><text x="884" y="499">Build what’s missing.</text>
+<text x="1304" y="467">Build and test against</text><text x="1304" y="499">the original request.</text>
+</g>
+</svg>
+SVG
+cat > "$work/discovery.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="555" font-family="Inter" fill="#112b43">
+<rect width="100%" height="100%" fill="#f6f8fc"/>
+$(scene_image catalog 28 14 510)
+<text x="580" y="85" font-family="DejaVu Sans Mono" font-size="23" fill="#12666a" letter-spacing="2">IA MCP  /  GUIDANCE LOOKUP</text>
+<text x="578" y="164" font-size="53" font-weight="bold" letter-spacing="-2">Load tools on demand</text>
+<g font-size="29" font-weight="bold">
+<text x="580" y="250">Full catalog</text><text x="1514" y="250" text-anchor="end">311,077</text>
+<text x="580" y="355">Progressive discovery</text><text x="1514" y="355" text-anchor="end">72,582</text>
+</g>
+<rect x="580" y="271" width="934" height="27" fill="#315169"/>
+<rect x="580" y="376" width="934" height="27" fill="#dce5ef"/>
+<rect x="580" y="376" width="218" height="27" fill="#008889"/>
+<g font-size="24" fill="#344e66">
+<text x="580" y="468">Estimated context tokens for the same search and section read.</text>
+<text x="580" y="505">Median of five fresh sessions per profile. No model calls.</text>
+</g>
+</svg>
+SVG
+for figure in workflow discovery; do
+  rsvg-convert "$work/$figure.svg" -o "../$figure.png"
+done

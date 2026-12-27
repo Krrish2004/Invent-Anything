@@ -1,3 +1,7 @@
+import {
+  torrentFindResult,
+  torrentDownloadResult,
+} from "../contracts/engineeringOutputs.js";
 import type { z } from "zod";
 
 import {
@@ -15,6 +19,7 @@ const registration = <Schema extends z.ZodType>(
   title,
   description,
   inputSchema,
+  outputSchema: readOnlyHint ? torrentFindResult : torrentDownloadResult,
   annotations: { readOnlyHint, destructiveHint: false, openWorldHint: true },
 });
 

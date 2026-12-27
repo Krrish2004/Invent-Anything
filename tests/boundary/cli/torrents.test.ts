@@ -85,7 +85,7 @@ it("includes both torrent tools in the strict doctor inventory", async () => {
   const result = await cli(toolHome, ["mcp", "doctor"]);
   expect(JSON.parse(result.stdout)).toMatchObject({
     ok: true,
-    tools: { observed: 25, expected: 25, ok: true },
+    tools: { observed: 47, expected: 47, ok: true },
     prompts: { observed: 9, expected: 9, ok: true },
   });
 });

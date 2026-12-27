@@ -5,6 +5,7 @@ import {
 import { GUIDED_WORKFLOWS_OPERATION } from "../contracts/guidedWorkflowToolContract.js";
 import {
   PROMPT_CONTRACTS,
+  type PromptContract,
   guidedPromptArgumentsSchema,
   guidedPromptInventory,
   renderGuidedPrompt,
@@ -19,6 +20,7 @@ import { err, ok, type Result } from "../domain/result.js";
 /** List or render canonical guided prompts without starting a provider or workspace operation. */
 export const accessGuidedWorkflows = (
   input: unknown,
+  contracts: readonly PromptContract[] = PROMPT_CONTRACTS,
 ): Result<GuidedWorkflowsResult, AnalysisInputError> => {
   const parsed = guidedWorkflowsInputSchema.safeParse(input);
   if (!parsed.success)
@@ -30,10 +32,10 @@ export const accessGuidedWorkflows = (
       ),
     );
   if (parsed.data.action === "list")
-    return ok({ action: "list", workflows: guidedPromptInventory() });
+    return ok({ action: "list", workflows: guidedPromptInventory(contracts) });
 
   const id = parsed.data.workflow_id;
-  const contract = PROMPT_CONTRACTS.find(({ name }) => name === id);
+  const contract = contracts.find(({ name }) => name === id);
   if (contract === undefined)
     return err(
       new AnalysisInputError(

@@ -12,12 +12,12 @@ export const parseMcpToolCatalogProfile = (
   if (value === undefined) return ok(undefined);
   const parsed = mcpToolCatalogProfileSchema.safeParse(value);
   const constraint =
-    'REA_MCP_TOOL_CATALOG_PROFILE must be "full" (default) or "hot-cold". Hot/cold requires a client that refreshes tools after notifications/tools/list_changed.';
+    'IA_MCP_TOOL_CATALOG_PROFILE must be "full" (default) or "hot-cold". Hot/cold requires a client that refreshes tools after notifications/tools/list_changed.';
   return parsed.success
     ? ok(parsed.data)
     : err(
         new ConfigurationError(constraint, {
-          settings: [{ setting: "REA_MCP_TOOL_CATALOG_PROFILE", constraint }],
+          settings: [{ setting: "IA_MCP_TOOL_CATALOG_PROFILE", constraint }],
         }),
       );
 };

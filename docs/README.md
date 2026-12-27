@@ -1,5 +1,7 @@
 # Invent Anything documentation
 
+The [1.1.0 source candidate](development/engineering-status.md) includes 47 built-in IA tools, 66 primary CLI commands, nine prompts and seven resource templates. Use the source installer for these guides. The npm 1.0.0 release predates the new commands.
+
 ## Start here
 
 - [Install IA and connect your coding harness](installation.md)
@@ -9,7 +11,10 @@
 Your coding harness interprets the original goal, paper or requirements and decides when the delivered product meets them. IA provides the engineering workflow, ledger, tool provisioning and verification. The harness uses REA MCP for research evidence.
 
 - [Choose a guided workflow](guides/invention/invent-anything.md#guided-workflows)
-- [Browse all 25 built-in tools and their limits](guides/invention/tool-inventory.md)
+- [Browse all 47 built-in tools and their limits](guides/invention/tool-inventory.md)
+- [Use guidance, settings, CSV and saved results](guides/invention/engineering.md)
+- [Configure MCP discovery and project resources](guides/invention/mcp-discovery.md)
+- [Carry project records between sessions](guides/invention/project-operations.md)
 
 ## Guides
 
@@ -22,9 +27,12 @@ Your coding harness interprets the original goal, paper or requirements and deci
 
 ## Product direction
 
+- [Engineering implementation and verification](development/engineering-status.md)
+
 - [Current product contract](specs/invention/autonomous-delivery/spec.md)
 - [Implementation map](specs/invention/autonomous-delivery/plan.md)
 - [Verified scope and open work](specs/invention/autonomous-delivery/tasks.md)
+- [IA and REA comparison, full inventories and proposed work](audits/2026-12-27-rea-comparison/README.md)
 
 ## Specifications
 

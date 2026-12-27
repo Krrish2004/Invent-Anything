@@ -243,6 +243,12 @@ it("uses the supplied stable symlink before activation while validating the stag
   await makeRelease(staged);
   const entry = join(staged, "ia", "scripts", "register-hosts.mjs");
   await copyFile(script, entry);
+  const hostClients = new URL(
+    "../../../scripts/lib/hostClients.mjs",
+    import.meta.url,
+  );
+  await mkdir(join(dirname(entry), "lib"));
+  await copyFile(hostClients, join(dirname(entry), "lib", "hostClients.mjs"));
   await symlink(nodeModules, join(staged, "ia", "node_modules"), linkType);
   const missingWrapper = join(staged, "bin", "rea");
   await unlink(missingWrapper);

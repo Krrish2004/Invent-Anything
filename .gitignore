@@ -9,4 +9,5 @@ coverage/
 *.tsbuildinfo
 *.tgz
 .DS_Store
+__pycache__/
 /native/windows/build/

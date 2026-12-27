@@ -16,6 +16,8 @@ npm test
 
 Put current user instructions in [the guides](docs/README.md). Run `npm run test:local -- tests/conformance` after changing workflow guidance or examples. The versioned specifications record design and historical acceptance scope. Keep local `.ia/` state, generated artifacts and credentials out of this repository.
 
+For candidate metadata, archive checks and the local documentation site, see [local release qualification](docs/development/release.md).
+
 ## Issues and pull requests
 
 Open a bug report with the command or tool name, platform, version, expected behavior and observed result. Include the smallest useful evidence and distinguish source findings from behavior you reproduced. Use a feature request for a new workflow and the [security policy](SECURITY.md) for private reports.

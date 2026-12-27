@@ -6,7 +6,22 @@ type ToolName =
   | (typeof TOOL_CONTRACTS)[number]["name"]
   | "tool_creator"
   | "torrent_find"
-  | "torrent_download";
+  | "torrent_download"
+  | "build_requirement_ledger"
+  | "record_project_unknown"
+  | "update_project_unknown"
+  | "attach_project_evidence"
+  | "get_project_evidence"
+  | "verify_project_unknown"
+  | "get_project_context"
+  | "project_session"
+  | "list_project_unknowns"
+  | "find_changed_requirements"
+  | "record_acceptance_checkpoint"
+  | "list_acceptance_checkpoints"
+  | "compare_product_versions"
+  | "evaluate_requirement_coverage"
+  | "export_project_bundle";
 
 /** Session-owned identifier family available to MCP prompt completion. */
 export type PromptCompletionKind =
@@ -348,13 +363,66 @@ const designInputs = {
   input_kind: optional("Goal, paper or SRS"),
   artifact_path,
 };
+const matrix = {
+  tools: ["build_requirement_ledger"],
+  availability: "optional",
+  instruction:
+    "Save the cited obligations, exclusions and observable acceptance checks as versioned rows with stable IDs. Use expected_record_revision when updating records. Link modules and evidence as design progresses.",
+} satisfies PromptWorkflowStep;
+const uncertainty = {
+  tools: ["record_project_unknown", "update_project_unknown"],
+  availability: "optional",
+  instruction:
+    "Record unresolved mechanisms, searches, requested inputs and resolution conditions. Continue independent modules and revisit the question when new evidence arrives.",
+} satisfies PromptWorkflowStep;
+const proof = {
+  tools: [
+    "attach_project_evidence",
+    "get_project_evidence",
+    "verify_project_unknown",
+  ],
+  availability: "optional",
+  instruction:
+    "Attach the REA export to this workspace. Inspect the retained evidence and verify each affected question against its resolution condition. Reopen stale conclusions.",
+} satisfies PromptWorkflowStep;
+const restore = {
+  tools: [
+    "get_project_context",
+    "project_session",
+    "list_project_unknowns",
+    "find_changed_requirements",
+  ],
+  availability: "optional",
+  instruction:
+    "Read the current revision, claims, outstanding questions and saved selection. Compare changed requirements if earlier versions exist. Resume independent work while waiting for missing inputs.",
+} satisfies PromptWorkflowStep;
+const checks = {
+  tools: [
+    "record_acceptance_checkpoint",
+    "list_acceptance_checkpoints",
+    "compare_product_versions",
+    "evaluate_requirement_coverage",
+  ],
+  availability: "optional",
+  instruction:
+    "Record the environment, workload, execution scope, result and evidence for each original acceptance check. Separate real, simulated and untested cases. Compare like workloads and investigate missing links. The coding host judges delivery.",
+} satisfies PromptWorkflowStep;
+const handoff = {
+  tools: ["export_project_bundle"],
+  availability: "optional",
+  instruction:
+    "When a handoff is requested, preview the archive and confirm its contents and destination are authorized before exporting.",
+} satisfies PromptWorkflowStep;
 const architecture = [
   intake,
+  matrix,
   propose,
   plan,
   reuse,
   ...references,
+  uncertainty,
   research,
+  proof,
   design,
 ] as const;
 const tooling = [ready, provision, qualify] as const;
@@ -364,7 +432,9 @@ const delivery = [
   reverify,
   survey,
   repair,
+  checks,
   accept,
+  handoff,
   continueWork,
 ] as const;
 
@@ -401,9 +471,21 @@ export const PROMPT_CONTRACTS = [
       ...project,
       node_id,
       artifact_path,
+      evidence_id: optional(
+        "Existing REA Evidence ID attached to this workspace",
+      ),
       question: optional("Behavior or missing mechanism to investigate"),
     },
-    steps: [resume, reuse, ...references, research, design, continueWork],
+    steps: [
+      resume,
+      reuse,
+      ...references,
+      uncertainty,
+      research,
+      proof,
+      design,
+      continueWork,
+    ],
   },
   {
     name: "acquire_reference",
@@ -420,7 +502,7 @@ export const PROMPT_CONTRACTS = [
         "Public software search terms if external search is authorized",
       ),
     },
-    steps: [reuse, ...references, research],
+    steps: [reuse, ...references, uncertainty, research, proof],
   },
   {
     name: "create_toolset",
@@ -433,6 +515,7 @@ export const PROMPT_CONTRACTS = [
       workspace,
       node_id,
       artifact_path,
+      tool_id: optional("Declared Tool Creator tool to focus on"),
       workload: optional(
         "Representative task, quality targets and resource limits",
       ),
@@ -492,7 +575,7 @@ export const PROMPT_CONTRACTS = [
     objective:
       "Check the last verified milestone against the requested scope. Route missing designs to research_module, missing capabilities to create_toolset, ready work to build_and_integrate and completed builds to verify_delivery.",
     arguments: { ...project, artifact_path, node_id },
-    steps: [resume, files, continueWork],
+    steps: [resume, restore, files, continueWork],
   },
   {
     name: "verify_delivery",

@@ -66,3 +66,7 @@ The [guided workflows](../../../guides/invention/invent-anything.md#guided-workf
 ## Change control
 
 Review changes against AD-01 through AD-08. Update this specification, its [implementation map](plan.md), [verification checklist](tasks.md), host prompt, packaged skill and affected tests together when the workflow changes. Record any change to the mission explicitly. Test that agents proceed past intermediate successes and refuse premature completion. Never mark an objective verified solely because the instructions mention it.
+
+## Engineering records and authority
+
+The host retains the original input, citations and scope decisions across sessions. IA exposes a separate versioned requirement matrix, unresolved questions, evidence attachments and acceptance checkpoints. Interpret each result against both the selected workspace and the revision it describes. Session reset clears navigation only. Archive import preserves the active ledger. The host reviews stale evidence, selects sources, judges semantic drift and decides when the delivered product satisfies the original request. A recorded pass or an internally consistent ledger cannot settle that decision on its own.
