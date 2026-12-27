@@ -113,6 +113,7 @@ export class AssignmentStore {
       state: row.state,
       epoch: row.epoch,
       version: row.version,
+      lease_expires: row.lease_expires,
       result_digest: row.result_digest,
       grant_epoch: row.grant_epoch,
     };

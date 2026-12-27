@@ -60,6 +60,7 @@ class Pipe {
         HOME: process.env.HOME,
         HF_HUB_OFFLINE: "1",
         TRANSFORMERS_OFFLINE: "1",
+        USE_HUB_KERNELS: "0",
         HF_HUB_DISABLE_TELEMETRY: "1",
         TOKENIZERS_PARALLELISM: "false",
         OTEL_SDK_DISABLED: "true",

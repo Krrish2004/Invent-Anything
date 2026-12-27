@@ -7,9 +7,9 @@ The originating Codex or Claude Code session owns the goal, architecture, REA re
 ## How one assignment works
 
 1. The host names a registered tool, objective, workspace, requirements and allowed inputs. The coordinator checks the registration, session, tool revision and permissions.
-2. Initially the frontier acts. When authorized, a shadow predicts a decision from the same visible state. It gets no execution rights. Only approved observable frontier examples enter learning. A busy or unavailable worker can skip a prediction.
+2. Initially the frontier acts. When authorized, a shadow predicts a decision from the same visible state. It gets no execution rights. Only approved observable frontier examples enter learning. A busy worker queues snapshots in memory while the teacher continues. Each view has 30 seconds for waiting and inference combined. The queue holds up to 512 views or 16 MiB. The coordinator discards expired or excess views without changing training credit.
 3. IA reserves ten new demonstrations at a time. Training requires a current `train` grant and an idle worker. Qualification can exclude oversized examples and replace them with the next eligible examples. One shared frozen Qwen3.5-4B base loads one tool adapter at a time. Each registration has one active LoRA and can retain earlier revisions for recovery. Only distinct examples in successfully installed lineage count. Nine new examples remain queued. Replay and retries add no credit.
-4. At the configured count (default 100), the host routes eligible new assignments to the local specialist first when the worker is idle and `local_execution` is granted. The host executes authorized actions and reviews the result digest. It may send up to two corrections. After both fail, the originating host reconciles outstanding effects and takes over before the original deadline. Worker failure can trigger an earlier handoff. A successful authorized recovery can teach the tool. Training count measures exposure. The frontier remains responsible for quality.
+4. At the configured count (default 100), the host routes eligible new assignments to the local specialist first when `local_execution` is granted and the worker is available or finishing a shadow prediction. Queued shadows yield to foreground work. The host executes authorized actions and reviews the result digest. It may send up to two corrections. After both fail, the originating host reconciles outstanding effects and takes over before the original deadline. Worker failure can trigger an earlier handoff. A successful authorized recovery can teach the tool. Training count measures exposure. The frontier remains responsible for quality.
 5. On interruption, resume with the same assignment ID. Reconcile uncertain effects against the actual resource before proceeding. Never repeat an action based solely on a lost response. If the originating conversation is unavailable, preserve the assignment for reconnection.
 
 ![A tray of ten examples corresponds to one update. Nine installed batches give 90 trained assignments and the tenth reaches the default threshold of 100.](../../media/training.png)
@@ -151,6 +151,8 @@ The operator uses three requests. Each follows the same preview and apply proced
 2. Request `compare` with `id`, `job` and an `evaluation` such as `{"reflection":{"calls":1,"tokens":750},"candidates":["Check the requested fields before returning."]}`. Supply actual usage. The budget is two calls and 8,192 tokens. Up to 15 observations are replayed against the baseline and proposed instructions.
 3. When a recommendation exists, submit `approve` with `id`, `job` and `recommendation` set to the reviewed digest or null to decline. A comparison without a recommendation closes the job.
 
+Check `status` metrics for `shadow_completed`, `shadow_expired`, `shadow_overflow`, `shadow_cancelled` and `shadow_dropped`. Expiry includes the session and grant limits. Overflow means the queue could not admit another view. A dropped view can indicate invalidated permissions, projection failure or an unavailable worker. The coordinator never persists the queue. An idle training check may defer for 15 seconds while a burst drains.
+
 ## Verification scope
 
 Run `npm run test:specialists` and `npm run test:specialists:python` from source. The integration tests use simulated host callbacks and model responses. Two additional checks exercise installed frameworks on synthetic inputs.
@@ -159,5 +161,7 @@ Run `npm run test:specialists` and `npm run test:specialists:python` from source
 "$root/agent/bin/python" -I -B specialists/agent/tests/qualify_frameworks.py
 "$root/model/bin/python" -I -B specialists/model/tests/qualify_tiny.py
 ```
+
+The optional [offline CUDA check](../../../specialists/model/README.md#exercise-the-offline-cuda-loader) uses a real Qwen processor with a randomly initialized checkpoint. It covers the loader and switch to training that the miniature CPU fixture bypasses. Re-sync existing worker environments from the lock after updating. The processor needs torchvision even for text-only initialization.
 
 The first checks NOOA prediction, DSPy example projection and GEPA scoring. The second trains a randomly initialized miniature Qwen model on CPU, checks frozen weights, switches adapters and reloads the result. Neither establishes 4B GPU throughput, real-world token savings, live vendor reconnection or safe confinement of arbitrary tools. Start with a controlled read-only pilot. The [design and acceptance plan](https://github.com/Krrish2004/Invent-Anything/blob/main/Future-Work/README.md) covers the wider rollout.

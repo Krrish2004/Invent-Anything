@@ -22,6 +22,7 @@ from ia_model_storage import (
 
 PINS = {
     "torch": "2.16.0",
+    "torchvision": "0.29.2",
     "transformers": "5.27.1",
     "peft": "0.22.0",
     "safetensors": "0.8.0",
@@ -196,7 +197,7 @@ def check_dependency_versions():
                 f"Install the pinned {package} dependency in the model environment."
             ) from error
         # PyTorch CUDA wheels may have a local build tag appended to the release version.
-        if package == "torch":
+        if package in {"torch", "torchvision"}:
             actual = actual.split("+", 1)[0]
         require(
             actual == expected,
@@ -208,6 +209,7 @@ class QwenBackend:
     def __init__(self, base):
         check_dependency_versions()
         os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["USE_HUB_KERNELS"] = "0"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
         os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
         import torch
@@ -235,6 +237,7 @@ class QwenBackend:
             use_safetensors=True,
             dtype=torch.bfloat16,
             output_loading_info=True,
+            use_kernels=False,
             **local,
         )
         require(

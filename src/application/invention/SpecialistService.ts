@@ -75,7 +75,7 @@ export class SpecialistService {
     const local =
       (existing !== undefined || head.eligible) &&
       grant.permissions.includes("local_execution") &&
-      !this.runtime.busy;
+      this.runtime.foregroundAvailable;
     return {
       session: auth.binding,
       tool: grant.id,
@@ -135,12 +135,27 @@ export class SpecialistService {
     const started = performance.now();
     if (this.owner.learning.isUsable(grant.id, ctx.release)) {
       try {
+        const initial = this.tasks.get(id);
         const decision = await this.runtime.decision(
           auth,
-          ctx.release,
-          this.tasks.modelView(id, ctx.open),
-          id,
-          false,
+          {
+            release: ctx.release,
+            id,
+            read: () => {
+              const current = this.tasks.get(id);
+              if (
+                !current ||
+                current.state !== "local_ready" ||
+                current.version !== initial?.version ||
+                current.epoch !== initial.epoch ||
+                Date.now() >= current.lease_expires
+              )
+                throw new Error(
+                  "Assignment changed while waiting for prediction.",
+                );
+              return this.tasks.modelView(id, ctx.open);
+            },
+          },
           signal,
         );
         if (decision.kind === "action")
@@ -166,8 +181,7 @@ export class SpecialistService {
     const auth = this.authorize(secret, input, families);
     const { grant } = auth;
     const cancel = name === "specialist_cancel";
-    if (cancel) this.runtime.abort(grant.id, id);
-    else await assertCurrent(auth);
+    if (!cancel) await assertCurrent(auth);
     const ctx = this.context(auth, id);
     const before = this.tasks.get(id);
     const prior = this.tasks.replay(name, input, ctx);
@@ -226,13 +240,15 @@ export class SpecialistService {
         this.owner.metric(grant.id, "correction");
       return result;
     });
+    if (response.state === "cancelled") this.runtime.abort(grant.id, id);
     if (
       response.state === "teacher_action_required" &&
       ((name === "specialist_assign" && !before) ||
         (freshStep && event?.kind === "pre_decision"))
     ) {
-      const view = this.tasks.modelView(id, ctx.open);
-      this.runtime.shadow(auth, ctx.release, view, id);
+      this.runtime.shadow(auth, ctx.release, id, () =>
+        this.tasks.modelView(id, ctx.open),
+      );
     }
     return record.parse({
       ...response,

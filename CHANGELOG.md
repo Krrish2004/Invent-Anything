@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pin torchvision for Qwen processor startup and disable optional Hub kernel downloads for offline training.
+- Buffer authorized shadow views during bursts, prioritize foreground requests and bound waiting time and memory.
+
 - Build IA and pinned REA locally through a shared Node.js installer. Add Windows x64 command launchers, native module compilation and directory junctions for activation.
 - Refresh the quick start, Sculta figures, screenshots and Pulse walkthrough.
 

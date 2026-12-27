@@ -22,9 +22,11 @@ Require an allowed principal, scope, actor and data purpose, an accepted result,
 ## Shadow execution
 
 1. At assignment and before each teacher decision, freeze an authorized view of the observable task state. Include the exact representation and permitted operation list that would be available locally. Hash the snapshot before either path advances.
-2. Submit the view to the local NOOA agent in parallel. The frontier proceeds immediately. One shadow prediction can be pending per assignment, with a 30-second ceiling. Skip busy or unavailable snapshots and record a reason. Do not delay the teacher, retroactively show its answer or treat a skipped prediction as an error in the example.
+2. The frontier proceeds immediately. Freeze each authorized view before the teacher acts. A single worker processes views in arrival order, with only one prediction in flight. During a burst the coordinator can buffer several distinct views from one assignment. This replaces the previous policy of skipping each busy arrival. Limit the in-memory queue to 512 views or 16 MiB of serialized input, whichever comes first. The 30-second lifetime includes queuing and inference and ends earlier if the session or grant expires. Drop overflow, expired, cancelled or unauthorized views. Record the outcome separately from teacher credit.
 3. The shadow has no live effects. Its default behavior is next-action prediction. It may follow along using recorded observations after sealing its own action. Replay an observation as the consequence of a predicted action only when the canonical action, inputs and preconditions match. On divergence, record the mismatch and resynchronize to the next independent teacher snapshot.
 4. Associate late predictions with their original view only. Discard after deadline, revocation or cancellation. Persist only authorized diagnostics. Neither a prediction nor a shadow failure changes the teacher path, its training eligibility or the activation counter.
+
+Foreground inference may wait for the current shadow within its existing 25-second budget and takes the next slot ahead of buffered views. Cancel a waiting request independently of the running shadow. If a batch is due during a burst, defer the training check for at most 15 seconds of queued work before reserving a turn at a worker boundary. Later arrivals cannot renew that deferral. Training runs without preemption once started. The scheduler rechecks the release, revision and grant at shadow dispatch and drops buffered input on shutdown.
 
 ## DSPy data contract
 

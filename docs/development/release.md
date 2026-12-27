@@ -39,7 +39,7 @@ npm run test:specialists
 npm run test:specialists:python
 ```
 
-Use the [operator guide](../guides/invention/specialists.md#verification-scope) to install the locked worker dependencies and run the synthetic NOOA, DSPy and GEPA checks and the miniature Qwen CPU training and adapter reload. Record these results separately from the default package smoke. Full Qwen3.5-4B execution on the target CUDA host, live Codex and Claude Code continuation, and production token savings require separate qualification.
+Use the [operator guide](../guides/invention/specialists.md#verification-scope) to install the locked worker dependencies and run the synthetic NOOA, DSPy and GEPA checks and the miniature Qwen CPU training and adapter reload. Run the [offline CUDA loader check](../../specialists/model/README.md#exercise-the-offline-cuda-loader) with a clean model environment and the pinned processor files. Record these results separately from the default package smoke. Full Qwen3.5-4B execution on the target CUDA host, live Codex and Claude Code continuation, and production token savings require separate qualification.
 
 ## Check the catalog and repeat builds
 

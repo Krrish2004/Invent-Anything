@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { createTestTempDirectory } from "../../../../tests/fixtures/temporaryDirectory.js";
 import { SpecialistService } from "../SpecialistService.js";
 import { Administration } from "../../../invention/specialists/Administration.js";
@@ -255,4 +255,194 @@ it("rejects an external revision change before disclosing the operation argument
   f.host.currentExternalRevision = async () => "0".repeat(64);
   await expect(f.run(1)).rejects.toThrow("attestation");
   expect(f.calls.size).toBe(0);
+});
+
+it("drains 300 frozen teacher views with one worker, without delaying the 100 assignments", async () => {
+  const f = await setup();
+  const original = f.port.request;
+  let unblock!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  let active = 0,
+    peak = 0;
+  f.port.request = async (worker, packet, signal) => {
+    if (packet.op !== "predict") return original(worker, packet, signal);
+    peak = Math.max(++active, peak);
+    await barrier;
+    try {
+      return await original(worker, packet, signal);
+    } finally {
+      active--;
+    }
+  };
+  await f.run(0);
+  await vi.waitFor(() => expect(active).toBe(1));
+  for (let i = 1; i < 100; i++)
+    expect((await f.run(i)).state).toBe("completed");
+  expect(f.calls.size).toBe(100);
+  expect(f.predictions).toHaveLength(0);
+  expect(f.service.owner.learning.status(f.id)).toMatchObject({
+    trained: 0,
+    reserved: 100,
+  });
+  unblock();
+  await vi.waitFor(() => expect(f.predictions).toHaveLength(300), {
+    timeout: 10000,
+  });
+  expect(peak).toBe(1);
+  expect(f.service.owner.report(f.id).metrics).toContainEqual({
+    event: "shadow_completed",
+    total: 300,
+  });
+  expect(f.calls.size).toBe(100);
+  expect(f.predictions[1]).toMatchObject({ observations: ["synthetic state"] });
+});
+
+it("withdrawal drops buffered snapshots, suppresses a late prediction and never runs a queued one", async () => {
+  const f = await setup();
+  let start!: () => void, finish!: () => void;
+  const started = new Promise<void>((resolve) => {
+    start = resolve;
+  });
+  const barrier = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const original = f.port.request;
+  f.port.request = async (w, p, s) => {
+    start();
+    await barrier;
+    return original(w, p, s);
+  };
+  await f.run(1);
+  await started;
+  await f.run(2);
+  await f.apply({ action: "revoke", id: f.id });
+  finish();
+  await vi.waitFor(() => expect(f.service.runtime.busy).toBe(false));
+  expect(f.predictions).toHaveLength(1);
+  expect(f.service.owner.report(f.id).metrics).not.toContainEqual(
+    expect.objectContaining({ event: "shadow_completed" }),
+  );
+});
+
+it("keeps optional projection failures out of the teacher result", async () => {
+  const f = await setup();
+  vi.spyOn(f.service.tasks, "modelView").mockImplementation(() => {
+    throw new Error("bad projection");
+  });
+  expect((await f.run(1)).state).toBe("completed");
+  expect(f.service.owner.report(f.id).metrics).toContainEqual({
+    event: "shadow_dropped",
+    total: 3,
+  });
+  expect(f.service.owner.learning.status(f.id).pending).toBe(1);
+});
+
+it("gives foreground inference the next slot before draining remaining shadows", async () => {
+  const f = await setup();
+  let resume!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const original = f.port.request;
+  const order: string[] = [];
+  f.port.request = async (w, p, s) => {
+    if (p.op === "predict") {
+      order.push(String((p.view as Packet).objective));
+      if (order.length === 1) await barrier;
+    }
+    return original(w, p, s);
+  };
+  const { runtime, owner } = f.service;
+  const auth = {
+    ...owner.registration(f.id),
+    session: { expires_at: Date.now() + 30000 },
+  };
+  runtime.shadow(auth, zero, "first", () => ({ objective: "first" }));
+  runtime.shadow(auth, zero, "second", () => ({ objective: "second" }));
+  await vi.waitFor(() => expect(order).toEqual(["first"]));
+  const local = runtime.decision(
+    auth,
+    { release: zero, id: "live", read: () => ({ objective: "foreground" }) },
+    new AbortController().signal,
+  );
+  resume();
+  await local;
+  await vi.waitFor(() =>
+    expect(order).toEqual(["first", "foreground", "second"]),
+  );
+});
+
+it("allows a due batch to start between shadows without running workers in parallel", async () => {
+  const f = await setup();
+  const { runtime } = f.service;
+  let resume!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const original = f.port.request;
+  let active = 0;
+  let overlap = false;
+  f.port.request = async (w, p, s) => {
+    if (active++) overlap = true;
+    try {
+      if (p.op === "predict") await barrier;
+      return await original(w, p, s);
+    } finally {
+      active--;
+    }
+  };
+  for (let i = 0; i < 10; i++) await f.run(i);
+  await vi.waitFor(() => expect(active).toBe(1));
+  const now = Date.now();
+  const time = vi.spyOn(Date, "now").mockReturnValue(now + 4000);
+  try {
+    await runtime.idle();
+    expect(f.training).toHaveLength(0);
+    time.mockReturnValue(now + 20000);
+    const idle = runtime.idle();
+    resume();
+    await idle;
+    expect(f.training).toHaveLength(1);
+    expect(overlap).toBe(false);
+  } finally {
+    time.mockRestore();
+  }
+});
+
+it("cancels a waiting foreground request without killing another assignment's shadow", async () => {
+  const f = await setup();
+  const { runtime, owner } = f.service;
+  const original = f.port.request;
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let running: AbortSignal | undefined;
+  f.port.request = async (w, p, s) => {
+    running = s;
+    await barrier;
+    return original(w, p, s);
+  };
+  const auth = {
+    ...owner.registration(f.id),
+    session: { expires_at: Date.now() + 30000 },
+  };
+  runtime.shadow(auth, zero, "other", () => ({ objective: "background" }));
+  await vi.waitFor(() => expect(running).toBeDefined());
+  const read = vi.fn(() => ({ objective: "foreground" }));
+  const waiting = runtime.decision(
+    auth,
+    { release: zero, id: "cancelled", read },
+    new AbortController().signal,
+  );
+  expect(runtime.foregroundAvailable).toBe(false);
+  runtime.abort(f.id, "cancelled");
+  await expect(waiting).rejects.toThrow();
+  expect(read).not.toHaveBeenCalled();
+  expect(runtime.foregroundAvailable).toBe(true);
+  expect(running?.aborted).toBe(false);
+  release();
+  await vi.waitFor(() => expect(runtime.busy).toBe(false));
 });

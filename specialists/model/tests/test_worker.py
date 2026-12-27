@@ -13,6 +13,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ia_model_storage as storage
 from ia_model_backend import (
+    PINS,
+    check_dependency_versions,
     MAX_SEQUENCE,
     QwenBackend,
     WorkerError,
@@ -103,6 +105,25 @@ class FixtureBackend:
             )
         ]
         return versions[0], versions[1:]
+
+
+class DependencyTests(unittest.TestCase):
+    def test_torchvision_required_and_wheel_build_tags_allowed(self):
+        self.assertEqual(PINS["torchvision"], "0.29.2")
+        versions = dict(PINS)
+        for suffix in ("+cpu", "+cu132"):
+            for name in ("torch", "torchvision"):
+                versions[name] = PINS[name] + suffix
+            with patch(
+                "ia_model_backend.metadata.version", side_effect=versions.__getitem__
+            ):
+                check_dependency_versions()
+        versions["torchvision"] = "0.29.1+cu132"
+        with patch(
+            "ia_model_backend.metadata.version", side_effect=versions.__getitem__
+        ):
+            with self.assertRaisesRegex(WorkerError, "torchvision"):
+                check_dependency_versions()
 
 
 class WorkerTests(unittest.TestCase):

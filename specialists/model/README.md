@@ -78,3 +78,20 @@ python3.12 -B -m unittest discover -s specialists/model/tests -v
 ```
 
 Tests exercise the NDJSON boundary, checkpoint locks, typed decisions, mask and image limits, immutable staging, tamper rejection and adapter switching through fixtures. A GPU qualification run with the pinned model, dependencies and authorized sample pairs is needed to establish actual memory use, timing, image preprocessing and Qwen forward and update behavior.
+
+## Exercise the offline CUDA loader
+
+The model lock includes torchvision 0.29.2 for the multimodal processor. Re-sync the model environment after upgrading. IA disables Hub kernels during startup and passes `use_kernels=False` to Transformers. The reference PyTorch operations can emit performance warnings. The worker needs no online kernel cache or shell override.
+
+From a source checkout, use the locked model environment and a local directory containing these seven files from the pinned revision above. The test requires no pretrained weight shards.
+
+- `config.json`, `model.safetensors.index.json`
+- `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`
+- `preprocessor_config.json`, `video_preprocessor_config.json`
+
+```sh
+uv pip sync --python "$root/model/bin/python" --require-hashes --only-binary :all: specialists/model/requirements.lock
+"$root/model/bin/python" -I -B specialists/model/tests/qualify_offline.py /path/to/processor --width 1664
+```
+
+Set `root` to the parent of the model environment. The default width is 256. The larger example needs several GB of free scratch space in `TMPDIR`. The test checks the tokenizer digest and projection names, creates two temporary shards of random weights, then runs the real backend constructor with an empty Hub cache. It trains on ten examples including a PNG, switches adapters, reloads the update and checks the frozen base checksum. The test does not replace the production checkpoint lock or measure pretrained model quality.

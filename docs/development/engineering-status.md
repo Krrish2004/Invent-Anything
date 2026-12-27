@@ -27,7 +27,13 @@ Windows Node.js 24.22.1 under Wine exercised command launchers, host registratio
 
 The current checkout adds a disabled-by-default Linux specialist runtime. A configured, authenticated host session can expose five additional MCP controls. The host owns the originating conversation, tool execution, review and takeover. The coordinator manages authorized demonstrations, training and adapter releases. See the [operator guide](../guides/invention/specialists.md).
 
-Local qualification exercised the assignment lifecycle with simulated host callbacks and model responses. Separate checks verified installed NOOA, DSPy and GEPA on synthetic inputs and ran LoRA training and adapter reload on a randomly initialized miniature Qwen model on CPU. The package smoke exercised the ordinary installation and default catalog. Full Qwen3.5-4B GPU execution, live continuation in Codex and Claude Code, and production token savings remain open. The [release checklist](release.md#qualify-the-optional-specialist-runtime) documents the reproduction commands.
+Local qualification exercised the assignment lifecycle with simulated host callbacks and model responses. Separate checks verified installed NOOA, DSPy and GEPA on synthetic inputs and ran LoRA training and adapter reload on a randomly initialized miniature Qwen model on CPU. The package smoke exercised the ordinary installation and default catalog.
+
+A separate offline CUDA test on an RTX 4050 Laptop GPU loaded a two-shard random model with 1,611,321,984 base parameters and 15,384,576 trainable LoRA parameters. The test used the pinned processor with an empty Hub cache, 32 decoder layers and 176 projections. Ten text and PNG examples trained in 5.08 seconds with a peak PyTorch allocation of 3,428 MiB. The adapter survived switching and reloading. The frozen base checksum stayed identical.
+
+In a synthetic burst of 100 assignments, the coordinator completed 300 of 300 shadow requests. The earlier busy-skip behavior completed 25 of 300. The retest used separate worker processes, scripted decisions and a synthetic host. Teacher assignments finished in 1.94 seconds and the queue drained by 9.33 seconds. These observations measure the scheduler on this workload. They do not predict pretrained model throughput.
+
+Full Qwen3.5-4B GPU execution, live continuation in Codex and Claude Code, and production token savings remain open. The [release checklist](release.md#qualify-the-optional-specialist-runtime) documents the reproduction commands.
 
 ## Reproduce the checks
 

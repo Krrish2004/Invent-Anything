@@ -1,3 +1,4 @@
+import { ShadowQueue, type Snapshot } from "./ShadowQueue.js";
 import type { Packet, WorkerPort } from "./WorkerPool.js";
 import { checkGrant, compatible, hex, revision } from "./Policy.js";
 import type { Coordinator, Registration } from "./Coordinator.js";
@@ -18,10 +19,23 @@ export async function assertCurrent(r: Registration) {
       "Incompatible tool or workspace. Re-enroll against the current revision.",
     );
 }
+type Job = {
+  controller: AbortController;
+  tool: string;
+  task?: string | undefined;
+};
+type BoundRegistration = Registration & { session: { expires_at: number } };
+
 export class Runtime {
-  private current:
-    | { controller: AbortController; tool: string; task?: string | undefined }
-    | undefined;
+  private current: Job | undefined;
+  private waiting: Job | undefined;
+  private checkingTraining = false;
+  private trainingDeferredUntil: number | undefined;
+  private readonly shadows = new ShadowQueue((tool, event) =>
+    this.shadowMetric(tool, event),
+  );
+  private activeShadow: Promise<void> | undefined;
+  private scheduled = false;
   private last = 0;
   private closed = false;
   constructor(
@@ -29,14 +43,22 @@ export class Runtime {
     readonly port: WorkerPort,
   ) {}
   get busy() {
-    return !!this.current;
+    return !!this.current || !!this.waiting;
+  }
+  get foregroundAvailable() {
+    return !this.closed && !this.waiting && (!this.busy || !!this.activeShadow);
   }
   abort(tool: string, task?: string) {
-    if (this.current?.tool === tool && (!task || this.current.task === task))
-      this.current.controller.abort();
+    this.shadows.discard(tool, task);
+    for (const job of [this.current, this.waiting]) {
+      if (job?.tool === tool && (!task || job.task === task))
+        job.controller.abort();
+    }
   }
   close() {
     this.closed = true;
+    this.shadows.discard();
+    this.waiting?.controller.abort();
     this.current?.controller.abort();
     this.port.close();
   }
@@ -44,9 +66,9 @@ export class Runtime {
     tool: string,
     ms: number,
     work: (signal: AbortSignal) => Promise<T>,
-    task?: string,
+    { task, background = false }: { task?: string; background?: boolean } = {},
   ) {
-    if (this.closed || this.current)
+    if (this.closed || this.busy)
       throw new Error("Specialist runtime unavailable or busy.");
     const controller = new AbortController();
     this.current = { controller, tool, task };
@@ -60,60 +82,191 @@ export class Runtime {
       return value;
     } finally {
       this.current = undefined;
-      this.last = Date.now();
+      if (!background) this.last = Date.now();
+      this.schedule();
     }
   }
-  async decision(
+
+  private async predict(
     r: Registration,
     release: string,
     view: Packet,
-    id: string,
-    shadow: boolean,
     signal: AbortSignal,
   ) {
+    signal.throwIfAborted();
+    const packet = { op: "predict", ...modelIdentity(r), release, view };
+    const result = await this.port.request("agent", packet, signal);
+    const decision = assignmentDecisionSchema.parse(result.decision);
+    if (
+      decision.kind === "action" &&
+      !r.grant.operations.includes(decision.operation)
+    )
+      throw new Error("Unapproved operation.");
+    return decision;
+  }
+
+  async decision(
+    r: BoundRegistration,
+    request: { release: string; id: string; read: () => Packet },
+    signal: AbortSignal,
+  ) {
+    const { release, id } = request;
+    const until = Math.min(
+      Date.now() + 25000,
+      r.session.expires_at,
+      r.grant.expires_at,
+    );
+    if (!this.foregroundAvailable) throw new Error("Specialist runtime busy.");
+    if (this.activeShadow) {
+      const controller = new AbortController();
+      this.waiting = { controller, tool: r.grant.id, task: id };
+      const waitingSignal = AbortSignal.any([signal, controller.signal]);
+      try {
+        await this.waitForActive(this.activeShadow, waitingSignal, until);
+        await assertCurrent(r);
+        waitingSignal.throwIfAborted();
+        if (
+          this.owner.registration(r.grant.id).epoch !== r.epoch ||
+          !this.owner.learning.isUsable(r.grant.id, release)
+        )
+          throw new Error("Specialist authority changed while waiting.");
+      } finally {
+        this.waiting = undefined;
+        this.schedule();
+      }
+    }
+    signal.throwIfAborted();
+    const remaining = until - Date.now();
+    if (remaining <= 0) throw new Error("Local prediction timed out.");
     return this.exclusive(
       r.grant.id,
-      shadow ? 30000 : 25000,
-      async (deadline) => {
-        const packet = { op: "predict", ...modelIdentity(r), release, view };
-        const result = await this.port.request(
-          "agent",
-          packet,
+      remaining,
+      (deadline) =>
+        this.predict(
+          r,
+          release,
+          request.read(),
           AbortSignal.any([deadline, signal]),
-        );
-        const decision = assignmentDecisionSchema.parse(result.decision);
-        if (
-          decision.kind === "action" &&
-          !r.grant.operations.includes(decision.operation)
-        )
-          throw new Error("Unapproved operation.");
-        return decision;
-      },
-      id,
+        ),
+      { task: id },
     );
   }
-  shadow(r: Registration, release: string, view: Packet, id: string) {
-    if (!r.grant.permissions.includes("shadow")) return;
-    const tool = r.grant.id;
-    if (this.busy) {
-      this.owner.metric(tool, "shadow_skipped");
-      return;
+
+  // Waiting consumes the existing inference budget. No queued shadow can
+  // overtake this call and the teacher never waits for a shadow.
+  private async waitForActive(
+    active: Promise<void>,
+    signal: AbortSignal,
+    until: number,
+  ) {
+    const limit = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(Math.max(0, until - Date.now())),
+    ]);
+    await new Promise<void>((resolve, reject) => {
+      const abort = () => reject(limit.reason);
+      limit.throwIfAborted();
+      limit.addEventListener("abort", abort, { once: true });
+      void active.then(() => {
+        limit.removeEventListener("abort", abort);
+        resolve();
+      });
+    });
+  }
+
+  private shadowMetric(tool: string, event: string) {
+    if (this.closed) return;
+    try {
+      this.owner.metric(tool, event);
+    } catch {
+      process.stderr.write("Unable to record specialist shadow metric.\n");
     }
-    void this.decision(
-      r,
-      release,
-      view,
-      id,
-      true,
-      new AbortController().signal,
-    ).then(
-      () => {
-        if (!this.closed) this.owner.metric(tool, "shadow_completed");
-      },
-      () => {
-        if (!this.closed) this.owner.metric(tool, "shadow_dropped");
-      },
-    );
+  }
+
+  shadow(
+    r: BoundRegistration,
+    release: string,
+    id: string,
+    read: () => Packet,
+  ) {
+    if (this.closed || !r.grant.permissions.includes("shadow")) return;
+    const tool = r.grant.id;
+    try {
+      const expires = Math.min(
+        Date.now() + 30000,
+        r.grant.expires_at,
+        r.session.expires_at,
+      );
+      this.shadows.submit(
+        { tool, task: id, release, epoch: r.epoch, expires },
+        read(),
+      );
+      this.schedule();
+    } catch {
+      this.shadowMetric(tool, "shadow_dropped");
+    }
+  }
+
+  private schedule() {
+    if (
+      this.closed ||
+      this.scheduled ||
+      this.busy ||
+      this.checkingTraining ||
+      !this.shadows.size
+    )
+      return;
+    this.scheduled = true;
+    setImmediate(() => {
+      this.scheduled = false;
+      if (this.closed || this.busy || this.checkingTraining) return;
+      const item = this.shadows.take();
+      if (!item) return;
+      this.activeShadow = this.runShadow(item).finally(() => {
+        this.activeShadow = undefined;
+        this.schedule();
+      });
+    });
+  }
+
+  private async runShadow(item: Snapshot) {
+    const { tool, task, release, epoch, expires } = item;
+    try {
+      const remaining = expires - Date.now();
+      if (remaining <= 0) return this.shadowMetric(tool, "shadow_expired");
+      await this.exclusive(
+        tool,
+        remaining,
+        async (signal) => {
+          const r = this.owner.registration(tool);
+          await assertCurrent(r);
+          signal.throwIfAborted();
+          if (
+            r.epoch !== epoch ||
+            !r.grant.permissions.includes("shadow") ||
+            Date.now() >= expires ||
+            !this.owner.learning.isUsable(tool, release)
+          )
+            throw new Error("Stale shadow snapshot.");
+          await this.predict(
+            r,
+            release,
+            JSON.parse(item.bytes.toString("utf8")),
+            signal,
+          );
+        },
+        { task, background: true },
+      );
+      this.shadowMetric(
+        tool,
+        Date.now() < expires ? "shadow_completed" : "shadow_expired",
+      );
+    } catch {
+      this.shadowMetric(
+        tool,
+        Date.now() >= expires ? "shadow_expired" : "shadow_dropped",
+      );
+    }
   }
   trackStage(r: Registration) {
     this.owner.db
@@ -159,7 +312,12 @@ export class Runtime {
     const tool = grant.id;
     if (this.busy || !grant.permissions.includes("train")) return false;
     await assertCurrent(r);
-    if (this.busy) return false;
+    if (
+      this.closed ||
+      this.busy ||
+      this.owner.registration(tool).epoch !== r.epoch
+    )
+      return false;
     const store = this.owner.learning;
     const job = store.next(tool, Date.now(), {
       replay: grant.permissions.includes("replay"),
@@ -247,17 +405,44 @@ export class Runtime {
   }
   private cursor = 0;
   async idle() {
-    if (this.closed || this.busy || Date.now() - this.last < 3000) return;
+    if (this.closed || this.checkingTraining || Date.now() - this.last < 3000)
+      return;
+    // Let a short burst drain before starting a non-preemptible batch.
+    // New arrivals cannot extend an existing deferral.
+    if (this.shadows.size) {
+      this.trainingDeferredUntil ??= Date.now() + 15000;
+      if (Date.now() < this.trainingDeferredUntil) return;
+    }
+    this.trainingDeferredUntil = undefined;
+    this.checkingTraining = true;
+    try {
+      if (this.activeShadow) await this.activeShadow;
+      if (!this.closed && !this.busy) await this.trainDue();
+    } finally {
+      this.checkingTraining = false;
+      this.schedule();
+    }
+  }
+
+  private async trainDue() {
     const ids = this.owner.registrations();
     for (let i = 0; i < ids.length; i++) {
       const id = ids[(this.cursor + i) % ids.length]!;
-      if (!this.owner.learning.status(id).queued) continue;
+      const state = this.owner.learning.status(id);
+      if (
+        !state.queued ||
+        state.pauseReason ||
+        state.active ||
+        (state.nextRetryAt ?? 0) > Date.now()
+      )
+        continue;
       try {
         if (await this.train(this.owner.registration(id))) {
           this.cursor = (this.cursor + i + 1) % ids.length;
           return;
         }
       } catch {
+        if (this.closed) return;
         this.owner.metric(id, "qualification_failed");
       }
     }
