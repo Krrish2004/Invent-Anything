@@ -1,0 +1,48 @@
+# Specialist reference baseline
+
+**Reference inventory · 27 December 2026.** These observations predate implementation. See the [current verification scope](../docs/guides/invention/specialists.md) for worker checks.
+
+## IA integration points
+
+The baseline is [IA f1d8a23](https://github.com/Krrish2004/Invent-Anything/tree/f1d8a23f246c038542169c3ac46b986a06d8d0e5). Keep existing operations independently callable. A specialist assignment is a different contract from a single CLI or MCP invocation.
+
+| Existing owner                                                                                                                                                                | What it establishes                                                                                                                              | Boundary to preserve                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Server composition](../src/server/createServer.ts), [catalog selection](../src/config/iaMcpCatalog.ts) and [workflow text](../src/contracts/promptContracts.ts)              | IA registers its own tools and filters families. Prompts return guidance.                                                                        | Use one IA server. Family and workspace limits also apply to delegated operations. A rendered prompt cannot initiate training or take control of a host.                 |
+| [Tool Creator registration](../src/server/registerToolCreator.ts), [creator](../src/invention/ToolCreator.ts) and [registry](../src/invention/ToolRegistry.ts)                | Both a live `ia_<id>` invocation and the creator's run action reach registry execution. Generated tools receive a string and can run local code. | Resolve the actual installed identity once. Keep admission, explicit apply and cancellation on both paths. A bounded subprocess alone cannot isolate effects.            |
+| [Tool automation](../src/invention/ToolAutomation.ts) and [requirements](../src/invention/ToolRequirements.ts)                                                                | The coding host can plan, implement and qualify missing operations against references.                                                           | Keep code qualification, publication and adapter training separate. Return to the product after provisioning.                                                            |
+| [Dispatch](../src/application/invention/InventionDispatchWorkflow.ts) and [run journal](../src/invention/InventionRunJournalStore.ts)                                         | Existing invention work already tracks active work, spend and progress.                                                                          | Preserve the parent claim and budget. Link to the specialist task by ID. Never infer teacher identity from a builder process or count its invocation as a demonstration. |
+| [Project store](../src/application/project/ProjectStore.ts), [records](../src/domain/invention/projectRecords.ts) and [bundles](../src/application/project/ProjectBundles.ts) | The ledger, project records and REA exports have distinct revision and evidence semantics.                                                       | Keep project acceptance and historical evidence here. Private learning data, model files, counters and runtime permissions stay outside portable project archives.       |
+| [Delivery contract](../docs/specs/invention/autonomous-delivery/spec.md) and [qualification](../docs/specs/invention/autonomous-delivery/tasks.md)                            | The frontier session selects sources and judges completion.                                                                                      | A specialist can complete an assignment without completing its parent project. No change to AD-01 through AD-08.                                                         |
+
+## Frozen model identity
+
+Use [Qwen/Qwen3.5-4B at revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a) for the first compatibility line. The [configuration](https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json) names `Qwen3_5ForConditionalGeneration`. The [weight index](https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/model.safetensors.index.json) lists 9,319,737,856 tensor bytes. This is not a device memory requirement. Of 32 language layers, eight expose separate self-attention projections and 24 expose linear attention with a combined QKV projection. A generic query/value suffix selector would miss the latter.
+
+The [revision metadata](https://huggingface.co/api/models/Qwen/Qwen3.5-4B/revision/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a?blobs=true) identifies the following files. SHA-256 values below are upstream metadata, not a local weight verification.
+
+| File                                           | SHA-256                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| `model.safetensors-00001-of-00002.safetensors` | `26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61` |
+| `model.safetensors-00002-of-00002.safetensors` | `cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188` |
+| `tokenizer.json`                               | `5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42` |
+
+Pin the tokenizer configuration, vocabulary, merges, chat template, processor configurations, index and model configuration to that same immutable tree. At authorized provisioning, verify the listed hashes, resolve the remaining tree entries, hash every local file and retain a lock manifest. Load locally with remote code disabled. A missing or mismatched file makes the local route unavailable. Never follow a floating model branch.
+
+## Framework evidence
+
+- [DSPy examples](https://dspy.ai/current/api/primitives/Example/) separate input fields from labels. [BootstrapFinetune](https://github.com/stanfordnlp/dspy/blob/main/dspy/teleprompt/bootstrap_finetune.py) has its own trace generation path. Feed recorded teacher outputs through an explicit replay bridge to avoid repeating frontier work.
+- [DSPy GEPA](https://github.com/stanfordnlp/dspy/blob/main/dspy/teleprompt/gepa/gepa.py) supports reflective instruction proposals and feedback. Preserve the distinction between editing instructions and gradient updates to a LoRA.
+- [PEFT LoRA](https://huggingface.co/docs/peft/en/package_reference/lora) supports selecting target modules and initializing a zero contribution. Validate the actual model paths and trainable tensors before any update.
+- [NVIDIA Object Oriented Agents](https://github.com/NVIDIA-NeMo/labs-OO-Agents) is the NOOA framework intended here. Its [package metadata](https://pypi.org/project/nooa/0.0.13/) identifies the NVIDIA-NeMo repository. Treat its typed methods and event history as a runtime interface. IA owns tool authority, persistent task state and recovery.
+
+## Dependency baseline for qualification
+
+Select CPython 3.12 on Linux x86-64 with isolated environments for the agent and model workers. These direct version selections were checked against registry metadata. They are starting pins for the future qualification run. No combined dependency resolution, API interoperability or hardware test was performed.
+
+| Environment                   | Exact direct versions                                                                                                                                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent and example preparation | [nooa 0.0.13](https://pypi.org/project/nooa/0.0.13/), [dspy 3.5.1](https://pypi.org/project/dspy/3.5.1/), [gepa 0.1.4](https://pypi.org/project/gepa/0.1.4/)                                                                                         |
+| Model and optimizer           | [torch 2.16.0](https://pypi.org/project/torch/2.16.0/), [transformers 5.27.1](https://pypi.org/project/transformers/5.27.1/), [peft 0.22.0](https://pypi.org/project/peft/0.22.0/), [safetensors 0.8.0](https://pypi.org/project/safetensors/0.8.0/) |
+
+On authorization, resolve each environment with uv, lock transitive dependencies and wheel hashes, record Python patch level, driver, CUDA runtime, hardware and kernel choices. Test offline startup, strict structured responses, event visibility, adapter switching and interrupted training. If a pin fails, keep frontier execution, record the incompatibility and revise the lock explicitly before retrying. No implicit upgrades, dependency downloads or background model services during normal IA setup.

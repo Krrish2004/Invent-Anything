@@ -1,6 +1,6 @@
 # Install Invent Anything
 
-These instructions cover the 1.1.0 source candidate. The npm 1.0.0 release lacks the setup commands below. Already have the checkout? Run `bash install.sh --local --hosts both` at its root to build that copy with REA.
+These instructions cover IA 1.1.0. The [optional specialist runtime](guides/invention/specialists.md) requires this checkout and separate setup. Already have the checkout? Run `bash install.sh --local --hosts both` at its root to build that copy with REA.
 
 Use a regular user account on Linux, macOS or WSL. Building IA and REA from source requires Bash, Git, curl, tar, Node.js and npm, plus access to GitHub and the npm registry. The [pinned toolchain](../.nvmrc) uses Node.js 24.22.1 with npm pinned in [package.json](../package.json). Supported Node ranges are `^22.23.4 || ^24.22.1 || >=26.12.1`.
 

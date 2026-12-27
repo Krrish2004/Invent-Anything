@@ -1,6 +1,6 @@
 # IA tool inventory
 
-IA's source MCP server provides 47 built-in tools. The coding host uses them with REA MCP to turn a goal, paper, or software requirements specification into a working, tested product. IA records decisions, coordinates implementation, and runs checks. REA studies authorized reference software and produces evidence. The host interprets the requirements, carries evidence between servers, and decides whether the completed product meets the original acceptance criteria. [Product contract](../../specs/invention/autonomous-delivery/spec.md)
+IA advertises 47 built-in tools by default. A [specialist session](specialists.md#connect-the-supervising-session) adds five supervision controls to the same server. The coding host uses them with REA MCP to turn a goal, paper, or software requirements specification into a working, tested product. IA records decisions, coordinates implementation, and runs checks. REA studies authorized reference software and produces evidence. The host interprets the requirements, carries evidence between servers, and decides whether the completed product meets the original acceptance criteria. [Product contract](../../specs/invention/autonomous-delivery/spec.md)
 
 ## Start and orient · 4 tools
 
@@ -75,7 +75,7 @@ These boundaries matter when resuming a project in another session.
 
 See the [verification checklist](../../specs/invention/autonomous-delivery/tasks.md) for the scope of completed demonstrations.
 
-## Engineering tools in the source candidate
+## Engineering tools in IA 1.1.0
 
 These 22 tools complete the default 47. Progressive discovery adds `discover_tools` for activation. Locally registered tools vary by installation. See [discovery](mcp-discovery.md), [engineering commands](engineering.md) and [project records](project-operations.md).
 

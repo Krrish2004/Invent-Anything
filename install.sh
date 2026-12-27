@@ -102,7 +102,7 @@ else
   mkdir "$release/ia" "$release/rea" "$release/bin"
   echo "[1/4] Fetching IA and REA sources"
   if $local_source; then
-    (cd "$source_dir" && tar -cf - package.json package-lock.json .npmrc .nvmrc tsconfig.json tsconfig.build.json src scripts skills bridge examples docs/guides/invention docs/specs/invention docs/architecture docs/installation.md docs/development .claude/agents mcp.json THIRD_PARTY_NOTICES.md .claude-plugin .codex-plugin .cursor-plugin server.json LICENSE README.md install.sh) | tar -xf - -C "$release/ia"
+    (cd "$source_dir" && tar -cf - package.json package-lock.json .npmrc .nvmrc tsconfig.json tsconfig.build.json src scripts specialists/agent/*.py specialists/agent/pyproject.toml specialists/model/*.py specialists/model/pyproject.toml specialists/model/README.md specialists/agent/README.md specialists/model/requirements.lock specialists/agent/requirements.lock skills bridge examples docs/guides/invention docs/specs/invention docs/architecture docs/installation.md docs/development .claude/agents mcp.json THIRD_PARTY_NOTICES.md .claude-plugin .codex-plugin .cursor-plugin server.json LICENSE README.md install.sh) | tar -xf - -C "$release/ia"
   else
     curl -fsSL --retry 3 "https://codeload.github.com/$repo/tar.gz/$revision" | tar -xz --exclude="*/Future-Work" --strip-components=1 -C "$release/ia"
   fi

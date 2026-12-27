@@ -2,6 +2,12 @@
 
 IA advertises its complete tool catalog by default. A client can keep using that catalog without refreshing after discovery. The MCP server also sends a short engineering guide during initialization and lists the available guided workflows as prompts.
 
+## Optional session controls
+
+With the full catalog and all families enabled, a standard session lists 47 built-ins. Starting IA with `IA_SPECIALIST_SESSION_FILE` adds five engineering controls, bringing the count to 52 before locally published tools. These controls require a live coordinator and a valid session to perform work. Finding a tool in the catalog grants no permission to use it. If you filter families, include both `engineering` and the family of the enrolled tool. See [how to connect the supervising session](specialists.md#connect-the-supervising-session).
+
+With `hot-cold`, activate the control by name using `discover_tools` and refresh `tools/list`. Running `ia mcp doctor --json` with the session variable set checks catalog exposure. Confirm an active binding separately by requesting `specialist_status` for a known assignment in that session.
+
 ## Progressive tool discovery
 
 ![Estimated context for a guidance lookup with the full and progressive tool catalogs](../../media/discovery.png)

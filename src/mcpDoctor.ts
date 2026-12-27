@@ -29,6 +29,7 @@ import { PRODUCT_IDENTITY } from "./identity.js";
 const USAGE = "Usage: ia mcp doctor [--json | --format json]";
 const SERVER_SETTINGS = [
   "IA_TOOL_HOME",
+  "IA_SPECIALIST_SESSION_FILE",
   "IA_CONFIG_HOME",
   "HOME",
   "USERPROFILE",

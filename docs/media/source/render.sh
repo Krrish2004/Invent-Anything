@@ -26,7 +26,7 @@ cat > "$work/hero.svg" <<SVG
 </svg>
 SVG
 rsvg-convert "$work/hero.svg" -o ../hero.png
-for scene in layers lens drive product catalog; do
+for scene in layers lens drive product catalog specialist batch; do
   sculta eval --strict --scene --view iso --size 1050 --render "$work/$scene.png" "$scene.sculta"
 done
 
@@ -82,5 +82,45 @@ $(scene_image catalog 28 14 510)
 </svg>
 SVG
 for figure in workflow discovery; do
+  rsvg-convert "$work/$figure.svg" -o "../$figure.png"
+done
+
+cat > "$work/specialists.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="540" font-family="Inter" fill="#112b43">
+<rect width="100%" height="100%" fill="#f6f8fc"/>
+$(scene_image specialist 32 9 520)
+<text x="600" y="80" fill="#12666a" font-family="DejaVu Sans Mono" font-size="24" letter-spacing="3">IA  /  LOCAL SPECIALISTS</text>
+<text x="597" y="165" font-size="55" font-weight="bold" letter-spacing="-2">One model, one adapter per tool</text>
+<path stroke="#c8d4e0" stroke-width="2" d="M600 210h910"/>
+<rect x="600" y="260" width="19" height="19" fill="#f16b20"/>
+<rect x="600" y="385" width="19" height="19" fill="#13606c"/>
+<g font-size="34" font-weight="bold">
+<text x="647" y="282">Active LoRA adapter</text>
+<text x="647" y="407">Shared Qwen3.5-4B base</text>
+</g>
+<g fill="#344e66" font-size="29">
+<text x="647" y="332">IA loads the adapter for the selected tool.</text>
+<text x="647" y="457">Training leaves the foundation weights frozen.</text>
+</g>
+</svg>
+SVG
+cat > "$work/training.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="510" font-family="Inter" fill="#112b43">
+<rect width="100%" height="100%" fill="#f6f8fc"/>
+$(scene_image batch 32 5 500)
+<text x="580" y="76" fill="#12666a" font-family="DejaVu Sans Mono" font-size="24" letter-spacing="3">TRAINING  /  DEFAULT THRESHOLD</text>
+<text x="578" y="156" font-size="52" font-weight="bold" letter-spacing="-2">When does the tool take over?</text>
+<g font-size="30" fill="#344e66">
+<text x="580" y="222">Each batch needs 10 new eligible demonstrations.</text>
+<text x="580" y="272">Only installed updates count toward the threshold.</text>
+</g>
+<path stroke="#008688" stroke-width="40" stroke-dasharray="82 11" d="M580 344h837"/>
+<path stroke="#ef7228" stroke-width="40" d="M1417 344h82"/>
+<g font-size="27" font-weight="bold">
+<text x="580" y="421">90 trained · frontier leads</text>
+<text x="1500" y="421" text-anchor="end">100 trained · local tool leads</text>
+</g></svg>
+SVG
+for figure in specialists training; do
   rsvg-convert "$work/$figure.svg" -o "../$figure.png"
 done

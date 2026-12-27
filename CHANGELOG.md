@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.1.0 candidate
+## Unreleased
+
+- Add [experimental local tool specialists](docs/guides/invention/specialists.md) for explicitly enrolled tools. A trusted host supervises shadow predictions, authorized learning and specialist decisions, and takes over when corrections are exhausted.
+- Add operator controls for grants, status, adapter rollback and revocation. Specialist setup is opt-in and requires separately provisioned Python workers and a local model checkpoint.
+
+## 1.1.0
 
 - Add progressive MCP discovery, guidance search, project resources, argument completion and CLI result retention.
 - Track evidence, requirement changes, open questions and measured product results across sessions.

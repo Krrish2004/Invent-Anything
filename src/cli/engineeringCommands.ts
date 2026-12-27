@@ -1,3 +1,4 @@
+import { specialistOperations } from "../application/SpecialistOperations.js";
 import { z } from "incur";
 import type { Logger } from "pino";
 import {
@@ -111,7 +112,7 @@ export function registerEngineeringCommands(cli: CliInstance, logger: Logger) {
 }
 
 function registerProjectCommands(cli: CliInstance, logger: Logger) {
-  for (const operation of projectOperations) {
+  for (const operation of [...projectOperations, ...specialistOperations]) {
     const command = operation.name.replaceAll("_", "-");
     cli.command(command, {
       description: operation.description,

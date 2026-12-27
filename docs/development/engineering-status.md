@@ -1,6 +1,6 @@
 # IA 1.1.0 engineering status
 
-This is an unpublished source candidate. Its default catalog contains 47 built-in tools, nine guided prompts and seven resource templates. The CLI has 66 primary command names. Published npm 1.0.0 and the dated [REA comparison](../audits/2026-12-27-rea-comparison/README.md) describe earlier builds.
+The published `ia-agents@1.1.0` release has 47 built-in tools, nine guided prompts, seven resource templates and 66 primary CLI command names. The dated [REA comparison](../audits/2026-12-27-rea-comparison/README.md) describes an earlier build.
 
 ## Implementation and verification
 
@@ -16,6 +16,12 @@ This is an unpublished source candidate. Its default catalog contains 47 built-i
 | 8. Acceptance                                                   | Checkpoints link product results to REA evidence, conditions and requirements                                      | Tested with controlled evidence fixtures. Live environment capture and platform-specific user journeys require separate qualification through REA.                                              |
 | 9. [Release engineering](release.md)                            | Metadata, tarball smoke checks, local site, catalog generation, caching, fixtures, mutation and benchmark commands | Tested on Linux. Windows and Termux archive commands require target hosts. Duplication and unused-export reports are diagnostic. GitHub Actions remain disabled.                                |
 | 10. Client routes                                               | Nine automatic routes and 31 manual definitions                                                                    | Config fixtures and a local Codex discovery check cover part of the matrix. Registration does not demonstrate an actual session in all 40 clients.                                              |
+
+## Unreleased local specialists
+
+The current checkout adds a disabled-by-default Linux specialist runtime. A configured, authenticated host session can expose five additional MCP controls. The host owns the originating conversation, tool execution, review and takeover. The coordinator manages authorized demonstrations, training and adapter releases. See the [operator guide](../guides/invention/specialists.md).
+
+Local qualification exercised the assignment lifecycle with simulated host callbacks and model responses. Separate checks verified installed NOOA, DSPy and GEPA on synthetic inputs and ran LoRA training and adapter reload on a randomly initialized miniature Qwen model on CPU. The package smoke exercised the ordinary installation and default catalog. Full Qwen3.5-4B GPU execution, live continuation in Codex and Claude Code, and production token savings remain open. The [release checklist](release.md#qualify-the-optional-specialist-runtime) documents the reproduction commands.
 
 ## Reproduce the checks
 

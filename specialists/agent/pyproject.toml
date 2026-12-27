@@ -1,0 +1,10 @@
+[project]
+name = "ia-specialist-agent"
+version = "0.1.0"
+description = "Private NOOA and DSPy worker for optional IA specialists"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "nooa==0.0.13",
+  "dspy==3.5.1",
+  "gepa==0.1.4",
+]

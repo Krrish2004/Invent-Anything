@@ -1,0 +1,10 @@
+# Ten demonstration tiles on a two-lane tray
+units("mm")
+tray=box(74,48,6)|bevel(vertical,4,segs=6)|color(0.12,0.23,0.36)
+def sample(x,y,z)=box(11,18,7)|bevel(vertical,2,segs=5)|move(x,y,z)
+slots=inst(sample(0,0,0)|color(0.02,0.66,0.68),at=[(13*(i%5)-26,11-22*(i//5),6.5) for i in range(9)])
+marks=box(6,2,0.5,at=(-26,15,10.25))|array(5,(13,0,0))|color(0.78,0.95,1)
+labels=box(6,2,0.5,at=(-26,-7,10.25))|array(4,(13,0,0))|color(0.78,0.95,1)
+last=sample(26,-11,24)|color(1,0.4,0.06)
+mark=box(6,2,0.5,at=(26,-7,27.75))|color(1,0.95,0.81)
+seat=box(11,18,0.6,at=(26,-11,3.3))|color(0.55,0.66,0.74)

@@ -38,6 +38,6 @@ See the [verification checklist](tasks.md) and [Tool Creator guide](../../../gui
 
 Use the [project record template](project-record.md) to track a new delivery.
 
-## Engineering support in the 1.1.0 candidate
+## Engineering support in IA 1.1.0
 
 See the [implementation and verification matrix](../../../development/engineering-status.md) for the ten workstreams. Keep reference analysis, provider sessions and environment execution in REA. The coding host transfers exported evidence to IA and uses the current workspace and revision to connect design, tool provisioning, implementation and product checks.

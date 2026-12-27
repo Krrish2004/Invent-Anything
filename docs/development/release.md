@@ -1,10 +1,10 @@
 # Local release qualification
 
-IA packages the CLI, MCP server, setup and host registration scripts, product guides, plugins, skill, and applicable notices. The local candidate uses version 1.1.0. Qualification runs on the maintainer's machine. A passing package check does not publish or tag a release.
+IA packages the CLI, MCP server, setup and host registration scripts, product guides, plugins, skill, and applicable notices. npm already carries `ia-agents@1.1.0`. The optional specialist runtime in this checkout is unreleased. Qualification runs on the maintainer's machine. Publishing and tagging are separate release steps.
 
 ## Prepare the candidate
 
-Use the Node and npm versions declared in `.nvmrc` and `package.json`. Update the package and lockfile versions together. Update the same version in `server.json`, the three plugin manifests and the Invent Anything skill frontmatter, then regenerate and check the runtime constants.
+Use the Node and npm versions declared in `.nvmrc` and `package.json`. Before publishing a new release, update the package and lockfile to a new version together. Update the same version in `server.json`, the three plugin manifests and the Invent Anything skill frontmatter, then regenerate and check the runtime constants.
 
 ```sh
 npm run metadata:generate
@@ -27,6 +27,19 @@ npm run verify:package:smoke
 The first command inspects the npm pack file list. The second creates a real tarball, installs it with production dependencies in an isolated temporary prefix, and checks both CLI aliases, guided workflow discovery and MCP startup against the candidate version. It defaults to the local npm cache. If dependencies are missing from the cache, qualification can fetch them using `npm run verify:package:smoke -- --online`. Run the smoke check from a freshly built checkout. Keep the shipping package private until publication approval.
 
 Record the tarball version, file inventory, platform, test results, npm install outcome, MCP startup and any provider gaps next to the release notes. Use the [tool workflow verification guide](../architecture/README.md) for a real IA and REA integration check. Package dependencies retain their own licenses. [Notices](../../THIRD_PARTY_NOTICES.md)
+
+## Qualify the optional specialist runtime
+
+The package inventory checks for the compiled coordinator and host connector, worker sources and dependency locks. The isolated install smoke starts the default MCP server and checks its 47 built-in tools, nine guided prompts and seven resource templates.
+
+Run the source tests on Linux using the pinned Node and npm toolchain and CPython 3.12.
+
+```sh
+npm run test:specialists
+npm run test:specialists:python
+```
+
+Use the [operator guide](../guides/invention/specialists.md#verification-scope) to install the locked worker dependencies and run the synthetic NOOA, DSPy and GEPA checks and the miniature Qwen CPU training and adapter reload. Record these results separately from the default package smoke. Full Qwen3.5-4B execution on the target CUDA host, live Codex and Claude Code continuation, and production token savings require separate qualification.
 
 ## Check the catalog and repeat builds
 
@@ -59,6 +72,6 @@ Keep the benchmark JSON with the run conditions. Token counts are estimates. GNU
 
 ## Rebuild the figures
 
-Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders six separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `workflow.png` and `discovery.png` under `docs/media/`.
+Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders eight separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `workflow.png`, `discovery.png`, `specialists.png` and `training.png` under `docs/media/`.
 
 The discovery chart uses the [recorded benchmark](engineering-status.md#guidance-lookup-benchmark). If you update those measurements, change both labels and scale the progressive bar against the full-catalog value before rendering again. The Pulse recording and terminal screenshots document an earlier run and are maintained separately.
