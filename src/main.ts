@@ -38,24 +38,6 @@ export const runEntrypoint = async (
 ): Promise<void> => {
   const completion = cliCompletionShell(process.env) !== undefined;
   if (!(await loadDefaults(args, completion))) return;
-  if (
-    !completion &&
-    (args[0] === "specialist-admin" || args[0] === "specialist-serve")
-  ) {
-    try {
-      const { runSpecialistAdmin } =
-        await import("./invention/specialists/Server.js");
-      await runSpecialistAdmin(args);
-    } catch (cause) {
-      process.stderr.write(
-        (cause instanceof Error
-          ? cause.message
-          : "Specialist coordinator error.") + "\n",
-      );
-      process.exitCode = 1;
-    }
-    return;
-  }
   // Incur parses --mcp before completion, where the same token is shell data.
   if (completion && args.includes("--mcp")) return;
   if (

@@ -1,6 +1,6 @@
 # What a tool learns
 
-**Design target.** [Scope and decisions](README.md) · [Model and package identity](reference-baseline.md) · [Persistence and lifecycle](lifecycle.md)
+**Deferred design.** [Scope and decisions](README.md) · [Model and package identity](reference-baseline.md) · [Persistence and lifecycle](lifecycle.md)
 
 Supervised imitation is the only weight update. Assume the primary frontier session supplies the optimal approach. It acts as the teacher, assesses the requested result and completes recoveries. This assumption gives IA labels without a separate judge. It cannot establish that the teacher is always correct.
 

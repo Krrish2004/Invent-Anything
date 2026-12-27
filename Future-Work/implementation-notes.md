@@ -1,6 +1,6 @@
 # Implementation plan and verification
 
-**Qualification plan.** The [operator guide](../docs/guides/invention/specialists.md) tracks implemented components and remaining qualification. The stages and tests below describe acceptance criteria. They do not attest that each check passed.
+**Deferred qualification plan.** The stages and tests below specify acceptance criteria for future implementation. See the [historical verification record](#implementation-evidence-by-scenario) for the earlier experimental coverage.
 
 ## Ownership and order
 
@@ -73,14 +73,14 @@ Calculate frontier tokens per completed assignment as total front-end and recove
 
 ## Implementation evidence by scenario
 
-The controller lives in [the specialist service](../src/application/invention/SpecialistService.ts), [assignment contracts and host driver](../src/application/invention/specialists/) and [private coordinator](../src/invention/specialists/). The two optional workers have [separate](../specialists/agent/README.md) [environments](../specialists/model/README.md). Use this table to distinguish regression coverage from acceptance on a real installation.
+The former prototype used a specialist service, assignment contracts and host driver, a private coordinator, and separate agent and model worker environments. The table records historical regression coverage and lists the evidence a future rollout still needs.
 
-| Scenarios        | Reproducible checks in this checkout                                                                                                                                                                                   | Additional evidence needed for rollout                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| T01–T04          | [CLI and MCP](../tests/boundary/cli/specialistCommands.test.ts), [supervised loop](../src/application/invention/specialists/SpecialistLoop.test.ts), [tiny adapter switch](../specialists/model/tests/qualify_tiny.py) | Two live hosts, generated aliases and worker resource isolation under load                                       |
-| T05–T07, T20     | [Queue and lineage tests](../src/invention/specialists/LearningStore.test.ts), [model storage and protocol](../specialists/model/tests/test_worker.py)                                                                 | Process termination at each publication boundary on the deployment filesystem                                    |
-| T08–T13, T18–T19 | [Host driver](../src/application/invention/specialists/HostConnector.test.ts), [assignment store](../src/application/invention/specialists/AssignmentStore.test.ts) and supervised loop                                | Vendor-authenticated reconnect, real effects, enforced tool isolation and frontier acceptance of a whole product |
-| T14–T16          | Queue tests, supervised loop and [distribution tests](../src/invention/specialists/Distribution.test.ts)                                                                                                               | Operational withdrawal across machines, backups and previously exported copies                                   |
-| T17              | Queue tests and [framework qualification](../specialists/agent/tests/qualify_frameworks.py)                                                                                                                            | Live frontier proposals, cost accounting and approval under the actual operator policy                           |
+| Scenarios        | Historical checks                                   | Additional evidence needed for rollout                                                                           |
+| ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| T01–T04          | CLI and MCP, supervised loop, tiny adapter switch   | Two live hosts, generated aliases and worker resource isolation under load                                       |
+| T05–T07, T20     | Queue and lineage tests, model storage and protocol | Process termination at each publication boundary on the deployment filesystem                                    |
+| T08–T13, T18–T19 | Host driver, assignment store and supervised loop   | Vendor-authenticated reconnect, real effects, enforced tool isolation and frontier acceptance of a whole product |
+| T14–T16          | Queue tests, supervised loop and distribution tests | Operational withdrawal across machines, backups and previously exported copies                                   |
+| T17              | Queue tests and framework qualification             | Live frontier proposals, cost accounting and approval under the actual operator policy                           |
 
-The first implementation uses explicit registration, a separate local key file, host-enforced operations and separate adapter bundles. Learning does not follow every ordinary CLI call automatically. A failed training attempt retries from the installed parent. A partial optimizer step is discarded. The host integration must supply trusted conversation callbacks and effect enforcement. External distribution, remote deletion and account-wide sandboxing are outside the coordinator's authority.
+The prototype used explicit registration, a separate local key file, host-enforced operations and separate adapter bundles. Capture required an explicit assignment. A failed training attempt retried from the installed parent and discarded the partial optimizer step. The host integration must supply trusted conversation callbacks and effect enforcement. External distribution, remote deletion and account-wide sandboxing are outside the coordinator's authority.

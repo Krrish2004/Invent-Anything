@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { constants } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import {
   access,
   copyFile,
@@ -71,14 +71,6 @@ const required = [
   "THIRD_PARTY_NOTICES.md",
   "dist/main.js",
   "dist/cli/lifecycleCommands.js",
-  "dist/invention/specialists/Server.js",
-  "dist/application/invention/specialists/HostConnector.js",
-  "specialists/agent/worker.py",
-  "specialists/agent/requirements.lock",
-  "specialists/model/worker.py",
-  "specialists/model/ia_model_backend.py",
-  "specialists/model/ia_model_storage.py",
-  "specialists/model/requirements.lock",
   "dist/generatedPackageMetadata.js",
   "install.sh",
   "install.cjs",
@@ -105,9 +97,6 @@ const required = [
   "docs/media/workflow.png",
   "docs/media/installation.png",
   "docs/media/discovery.png",
-  "docs/media/specialists.png",
-  "docs/media/training.png",
-  "docs/guides/invention/specialists.md",
   "docs/guides/invention/project-operations.md",
   "docs/guides/invention/mcp-discovery.md",
   "docs/specs/invention/autonomous-delivery/spec.md",
@@ -120,6 +109,14 @@ function checkFiles(pack) {
   const missing = required.filter((path) => !files.has(path));
   assert.deepEqual(missing, [], "Required files missing from the npm archive");
   for (const path of files) {
+    // Incremental TypeScript builds leave outputs behind when sources disappear.
+    const compiled = /^dist\/(.+)\.js(?:\.map)?$/u.exec(path);
+    if (compiled) {
+      assert.ok(
+        existsSync(join(root, "src", compiled[1] + ".ts")),
+        `Orphaned build output ${path}. Clean dist and rebuild before packaging.`,
+      );
+    }
     assert.doesNotMatch(
       path,
       /^(?:tests|src|node_modules|\.git|\.cache|\.ia)\/|(?:^|\/)\.env(?:\.|$)/u,

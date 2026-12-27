@@ -1,6 +1,6 @@
 # Specialist reference baseline
 
-**Reference inventory · 27 December 2026.** These observations predate implementation. See the [current verification scope](../docs/guides/invention/specialists.md) for worker checks.
+**Reference inventory for the deferred design · 27 December 2026.** These observations predate the experimental implementation. Its coverage and qualification gaps are recorded in the [historical verification record](implementation-notes.md#implementation-evidence-by-scenario).
 
 ## IA integration points
 

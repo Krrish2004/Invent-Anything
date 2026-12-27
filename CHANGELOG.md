@@ -2,14 +2,8 @@
 
 ## Unreleased
 
-- Pin torchvision for Qwen processor startup and disable optional Hub kernel downloads for offline training.
-- Buffer authorized shadow views during bursts, prioritize foreground requests and bound waiting time and memory.
-
 - Build IA and pinned REA locally through a shared Node.js installer. Add Windows x64 command launchers, native module compilation and directory junctions for activation.
 - Refresh the quick start, Sculta figures, screenshots and Pulse walkthrough.
-
-- Add [experimental local tool specialists](docs/guides/invention/specialists.md) for explicitly enrolled tools. A trusted host supervises shadow predictions, authorized learning and specialist decisions, and takes over when corrections are exhausted.
-- Add operator controls for grants, status, adapter rollback and revocation. Specialist setup is opt-in and requires separately provisioned Python workers and a local model checkpoint.
 
 ## 1.1.0
 

@@ -8,41 +8,8 @@ import type { EvidenceMcpServer } from "./EvidenceMcpServer.js";
 
 export const ENGINEERING_TOOLS = engineeringOperations;
 const settingOrigin = z.enum(["environment", "user", "default"]);
-const assignmentResult = z.looseObject({
-  assignment_id: z.string(),
-  workspace: z.string(),
-  version: z.int(),
-  epoch: z.int(),
-  state: z.enum([
-    "local_ready",
-    "teacher_action_required",
-    "effect_prepared",
-    "effect_executing",
-    "review_required",
-    "takeover_required",
-    "completed",
-    "blocked",
-    "cancelled",
-  ]),
-  controller: z.enum(["local", "teacher"]),
-  tool: z.string(),
-  canonical_operation: z.string(),
-  attempt: z.int(),
-  corrections_remaining: z.int(),
-  outstanding: z.array(z.string()),
-  learning: z.looseObject({
-    trained: z.int(),
-    threshold: z.int(),
-    eligible: z.boolean(),
-  }),
-});
 const outputs: Readonly<Record<string, z.ZodType>> = {
   ...projectOperationOutputs,
-  specialist_assign: assignmentResult,
-  specialist_step: assignmentResult,
-  specialist_review: assignmentResult,
-  specialist_status: assignmentResult,
-  specialist_cancel: assignmentResult,
   inspect_engineering_settings: z.looseObject({
     path: z.string(),
     settings: z.array(

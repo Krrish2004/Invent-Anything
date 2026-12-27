@@ -8,7 +8,7 @@ and DejaVu Sans Mono. From the IA root:
 
 The run uses a temporary HOME, synthetic reference and workspace. The display
 extracts selected values from CLI JSON, abbreviates the REA evidence ID, and
-adds captions. It does not depict an autonomous host or specialist session.
+adds captions. It does not depict an autonomous host session.
 """
 
 import argparse

@@ -6,7 +6,7 @@
 
 Give **Codex or Claude Code** a goal, research paper or software requirements specification. IA helps the agent design the system, research each module with [REA](https://github.com/morluto/rea), build missing tools and test the product against the original request. The workspace keeps the architecture, evidence and decisions so another session can pick up the work.
 
-[Install](#install) · [Try a project](#start-a-project) · [Watch the demo](#see-it-work) · [47 tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Local specialists](#local-tool-specialists) · [Docs](docs/README.md)
+[Install](#install) · [Try a project](#start-a-project) · [Watch the demo](#see-it-work) · [47 tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Docs](docs/README.md)
 
 ## Install
 
@@ -35,7 +35,7 @@ Restart your terminal and coding host. To check both servers, run `ia doctor --c
 
 From the checkout root, run `node scripts/install-source.mjs --local` to build that copy with REA. To install only the commands, add `--hosts none`.
 
-The [published IA 1.1.0 package](https://www.npmjs.com/package/ia-agents/v/1.1.0) predates the new installer and optional specialist runtime. For a separate npm installation, run `npm install -g ia-agents@1.1.0 rea-agents` and [connect the servers manually](#connect-an-mcp-client).
+The [published IA 1.1.0 package](https://www.npmjs.com/package/ia-agents/v/1.1.0) predates the new installer. For a separate npm installation, run `npm install -g ia-agents@1.1.0 rea-agents` and [connect the servers manually](#connect-an-mcp-client).
 
 </details>
 
@@ -76,20 +76,6 @@ Open the same workspace and choose `resume_invention`. Ask the agent to compare 
 
 Read the [architecture walkthrough](docs/architecture/README.md), [product contract](docs/specs/invention/autonomous-delivery/spec.md) and [outstanding verification work](docs/specs/invention/autonomous-delivery/tasks.md). The Pulse example demonstrates a bounded workflow. Delivery of arbitrary projects still depends on the coding model, available evidence and test coverage.
 
-## Local tool specialists
-
-**Experimental · Source checkout · Off by default**
-
-A specialist learns how the coding agent uses one registered tool. For example, the agent might repeatedly use a mesh inspector to measure parts against design constraints. With permission, IA records the visible inputs and the agent’s accepted decisions. A local model can practice alongside the agent without changing the project.
-
-![An orange tool adapter above the shared frozen Qwen3.5-4B model. Training changes the adapter weights.](docs/media/specialists.png)
-
-- **Teaching.** Codex or Claude Code does the work. With training permission, IA reserves ten new demonstrations at a time and trains the adapter when the worker is idle.
-- **Delegation.** After 100 distinct trained assignments by default, the local specialist can lead the next eligible task if the worker is idle and local execution is authorized. Only successfully installed updates count. The host checks each result against the request.
-- **Recovery.** The host can send up to two corrections. If work remains, the original session takes over with the existing task state and confirmed actions intact. An approved recovery can become a new demonstration.
-
-The [operator guide](docs/guides/invention/specialists.md) covers the separate Linux workers, data permissions and five extra controls on the same IA MCP server. A trusted host integration must supply the conversation callbacks. The [verification record](https://github.com/Krrish2004/Invent-Anything/blob/main/Future-Work/implementation-notes.md#implementation-evidence-by-scenario) covers synthetic sessions and a miniature CPU model. Live host recovery, full-size GPU training and token savings still need measurement.
-
 ## Work from the terminal
 
 The single-command workflow starts or resumes a workspace, plans the goal, builds and tests the leaves, then verifies the result. When no planner or builder is configured, it uses the installed Claude Code CLI. Custom commands run with your local permissions. Use a workspace you control and review its configuration before running them.
@@ -127,7 +113,7 @@ Restart your client and confirm both servers are connected. If the client cannot
 
 ### Choose how tools load
 
-The default catalog advertises 47 built-in tools plus any tools you publish locally. A configured [specialist session](docs/guides/invention/mcp-discovery.md#optional-session-controls) adds five controls, bringing the full catalog to 52 before local additions. Clients that refresh their tool list can start with a smaller catalog and use `discover_tools` to activate more tools on demand. Preview the change, apply it, then restart the MCP connection.
+The default catalog advertises 47 built-in tools plus any tools you publish locally. Clients that refresh their tool list can start with a smaller catalog and use `discover_tools` to activate more tools on demand. Preview the change, apply it, then restart the MCP connection.
 
 ```sh
 ia config --set IA_MCP_TOOL_CATALOG_PROFILE=hot-cold --json
@@ -157,4 +143,4 @@ Build the checkout first. Claude Code and Codex plugin manifests use the checkou
 
 Run `npm run check:fast` for static checks and `npm test` for the test suite.
 
-The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, installation, workflow, discovery and specialist figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).
+The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, installation, workflow and discovery figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).

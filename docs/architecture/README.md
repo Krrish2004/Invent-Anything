@@ -72,18 +72,3 @@ The automation request names an approved coding agent, the ready parent workspac
 5. Verify the child through IA and check the final staged executable before publishing. Persist the benchmark with the verified artifact. Register accepted tools on the same server and expose remaining work on partial completion. A new request reuses the installed tools.
 
 A coverage decision is a checkable assertion by the configured agent. It cannot prove that no undiscovered optimization exists. Workload measurements describe only the inputs, reference and host used.
-
-## Optional specialist execution
-
-![The model worker loads one tool adapter at a time on a shared frozen Qwen3.5-4B base.](../media/specialists.png)
-
-The specialist loop begins after the host has chosen a tool. Tool Creator publishes the executable. Enrollment binds a particular revision to a workspace scope, approved operations and data permissions. The executable remains usable independently of learning.
-
-| Component                                | Responsibility                                                                                                                         |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Originating Codex or Claude Code session | Select the task, execute authorized operations, reconcile receipts, review results and resume unfinished work.                         |
-| IA coordinator                           | Check the session and registration, persist assignment state, schedule batches and track which adapter release earned training credit. |
-| Agent worker                             | Use NOOA for prediction requests, project teaching examples with DSPy and compare proposed instructions with GEPA evaluation batches.  |
-| Model worker                             | Load the frozen checkpoint, select the tool adapter and produce predictions or candidate adapter revisions.                            |
-
-A local decision proposes an action. The host checks its scope and records the outcome. If an interruption makes that outcome uncertain, the host reconciles it before retrying. The parent project retains its original acceptance criteria throughout. See the [operator guide](../guides/invention/specialists.md) and [supervision design](https://github.com/Krrish2004/Invent-Anything/blob/main/Future-Work/architecture.md).

@@ -1,6 +1,6 @@
 # Architecture and supervision
 
-**Design target.** The following interfaces are proposed. The [current IA contract](../docs/specs/invention/autonomous-delivery/spec.md) continues to govern the actual product.
+**Deferred design.** The following interfaces are proposed. The [current IA contract](../docs/specs/invention/autonomous-delivery/spec.md) continues to govern the actual product.
 
 ## Position in the delivery loop
 

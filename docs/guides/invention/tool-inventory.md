@@ -1,6 +1,6 @@
 # IA tool inventory
 
-IA advertises 47 built-in tools by default. A [specialist session](specialists.md#connect-the-supervising-session) adds five supervision controls to the same server. The coding host uses them with REA MCP to turn a goal, paper, or software requirements specification into a working, tested product. IA records decisions, coordinates implementation, and runs checks. REA studies authorized reference software and produces evidence. The host interprets the requirements, carries evidence between servers, and decides whether the completed product meets the original acceptance criteria. [Product contract](../../specs/invention/autonomous-delivery/spec.md)
+IA advertises 47 built-in tools by default. The coding host uses them with REA MCP to turn a goal, paper, or software requirements specification into a working, tested product. IA records decisions, coordinates implementation, and runs checks. REA studies authorized reference software and produces evidence. The host interprets the requirements, carries evidence between servers, and decides whether the completed product meets the original acceptance criteria. [Product contract](../../specs/invention/autonomous-delivery/spec.md)
 
 ## Start and orient · 4 tools
 

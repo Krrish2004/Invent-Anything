@@ -23,18 +23,6 @@ A Linux install with a temporary home built both projects from source. The combi
 
 Windows Node.js 24.22.1 under Wine exercised command launchers, host registration, activation, rollback and uninstall. WinLibs compiled both source addons with verified headers. Their artifact checks and Node-API loads passed. Wine could not provide the Windows access-control proofs required by the production loaders. Native Windows and macOS installation still require end-to-end checks.
 
-## Unreleased local specialists
-
-The current checkout adds a disabled-by-default Linux specialist runtime. A configured, authenticated host session can expose five additional MCP controls. The host owns the originating conversation, tool execution, review and takeover. The coordinator manages authorized demonstrations, training and adapter releases. See the [operator guide](../guides/invention/specialists.md).
-
-Local qualification exercised the assignment lifecycle with simulated host callbacks and model responses. Separate checks verified installed NOOA, DSPy and GEPA on synthetic inputs and ran LoRA training and adapter reload on a randomly initialized miniature Qwen model on CPU. The package smoke exercised the ordinary installation and default catalog.
-
-A separate offline CUDA test on an RTX 4050 Laptop GPU loaded a two-shard random model with 1,611,321,984 base parameters and 15,384,576 trainable LoRA parameters. The test used the pinned processor with an empty Hub cache, 32 decoder layers and 176 projections. Ten text and PNG examples trained in 5.08 seconds with a peak PyTorch allocation of 3,428 MiB. The adapter survived switching and reloading. The frozen base checksum stayed identical.
-
-In a synthetic burst of 100 assignments, the coordinator completed 300 of 300 shadow requests. The earlier busy-skip behavior completed 25 of 300. The retest used separate worker processes, scripted decisions and a synthetic host. Teacher assignments finished in 1.94 seconds and the queue drained by 9.33 seconds. These observations measure the scheduler on this workload. They do not predict pretrained model throughput.
-
-Full Qwen3.5-4B GPU execution, live continuation in Codex and Claude Code, and production token savings remain open. The [release checklist](release.md#qualify-the-optional-specialist-runtime) documents the reproduction commands.
-
 ## Reproduce the checks
 
 Use [release qualification](release.md) for the commands and the [delivery checklist](../specs/invention/autonomous-delivery/tasks.md) for open demonstrations. The source installation check used Node.js 24.22.1 and REA commit `5dbc997d69e60b9b6b4578e7109ab53841825516` (7.1.0). A separate automation check used the local REA checkout, scripted coding answers and real Rust compilation. The test exercised two tools and a retry. Another test verified discovery after restart and reuse. These runs do not establish performance on a large production application or independent delivery by a live coding agent.

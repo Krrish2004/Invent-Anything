@@ -149,7 +149,6 @@ async function copyCheckout(destination) {
     "bridge",
     "examples",
     "docs",
-    "specialists",
     ".claude/agents",
     "mcp.json",
     "THIRD_PARTY_NOTICES.md",
@@ -367,7 +366,6 @@ async function stagePair(layout, flags, revision, fromCheckout) {
     env["GIT_CONFIG_VALUE_" + n] = "false";
     env.GIT_CONFIG_COUNT = String(n + 1);
   }
-  delete env.IA_SPECIALIST_SESSION_FILE;
   const reuse =
     revision !== "local" &&
     active?.revision === revision &&

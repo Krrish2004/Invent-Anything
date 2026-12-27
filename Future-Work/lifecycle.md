@@ -1,6 +1,6 @@
 # Tool identity, data and recovery
 
-**Design target.** This is the controlling record for identity, storage, eligibility, effects and release changes. It supersedes the earlier workspace-only storage proposal. See [supervision](architecture.md) and [learning](learning.md).
+**Deferred design.** This is the controlling design record for identity, storage, eligibility, effects and release changes. It supersedes the earlier workspace-only storage proposal. See [supervision](architecture.md) and [learning](learning.md).
 
 ## One specialist per tool
 

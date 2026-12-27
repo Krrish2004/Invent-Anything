@@ -33,7 +33,7 @@ The [bootstrap](../install.cjs) checks out IA main in a temporary directory. The
 
 On Windows the installer uses GNU MinGW-w64 to compile the native modules for both projects. If a suitable toolchain is missing, it fetches a [pinned portable WinLibs archive](https://github.com/brechtsanders/winlibs_mingw/releases/tag/16.2.0posix-23.1.3-14.0.0-ucrt-r3) of about 276 MB. It verifies the archive and the Node.js headers from nodejs.org with SHA-256 before extraction. The temporary compiler stays off the system PATH and is removed after compilation. Use a local drive that supports directory junctions.
 
-The setup includes both commands, host configuration and skills. The [experimental specialist workers](guides/invention/specialists.md) require separate Linux provisioning and permissions. Setup leaves training off and downloads no model weights.
+The setup includes both commands, host configuration and skills.
 
 ### Preview or customize
 

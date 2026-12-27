@@ -1,10 +1,14 @@
 # IA tool specialists
 
-**Experimental implementation · Disabled by default · 27 December 2026**
+**Deferred design and research · 27 December 2026**
 
 Reduce the frontier tokens needed to operate tools while keeping the main Codex or Claude Code session responsible for the outcome. The frontier teaches each tool through normal work. Once the tool has learned from enough completed assignments, the same session delegates to it directly, checks its result and takes over when needed.
 
-Implementation is authorized. Project data use and deployment require separate grants. The design below defines the target. See the [operator guide and verification limits](../docs/guides/invention/specialists.md) for what works in this checkout. The [core product contract](../docs/specs/invention/autonomous-delivery/spec.md) remains independent.
+IA removed the experimental specialist implementation. This directory retains the [architecture](architecture.md), [learning design](learning.md), [lifecycle](lifecycle.md), [reference baseline](reference-baseline.md) and [qualification plan](implementation-notes.md). Resuming implementation requires explicit authorization. Project data use and deployment require separate grants. The [core product contract](../docs/specs/invention/autonomous-delivery/spec.md) governs the current product.
+
+See the [mixture-of-LoRA research decisions and measurements](mixture-research.md) for the offline experiments and token accounting.
+
+See the [custom evidence model](evidence-model.md) for the neural architecture, deterministic controls and independent verification results.
 
 ## How one tool changes over time
 

@@ -1,6 +1,6 @@
 # Invent Anything documentation
 
-The [IA 1.1.0 release](development/engineering-status.md) includes 47 built-in IA tools, nine prompts and seven resource templates. This checkout also includes [optional tool specialists](guides/invention/specialists.md).
+The [IA 1.1.0 release](development/engineering-status.md) includes 47 built-in IA tools, nine prompts and seven resource templates.
 
 ## Start here
 
@@ -15,10 +15,6 @@ Your coding harness interprets the original goal, paper or requirements and deci
 - [Use guidance, settings, CSV and saved results](guides/invention/engineering.md)
 - [Configure MCP discovery and project resources](guides/invention/mcp-discovery.md)
 - [Carry project records between sessions](guides/invention/project-operations.md)
-
-## Optional tool specialists
-
-[Set up the workers](guides/invention/specialists.md#provision-a-private-linux-installation) · [Enroll a tool](guides/invention/specialists.md#enroll-one-tool) · [Connect the supervising session](guides/invention/specialists.md#connect-the-supervising-session) · [Check verification limits](guides/invention/specialists.md#verification-scope)
 
 ## Guides
 

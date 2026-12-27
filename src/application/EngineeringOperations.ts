@@ -1,4 +1,3 @@
-import { specialistOperations } from "./SpecialistOperations.js";
 import { z } from "zod";
 import {
   AnalysisCancelledError,
@@ -25,7 +24,6 @@ export const engineeringOperations: readonly EngineeringOperation[] = [
   ...Object.values(guidanceOperations),
   ...Object.values(settingsOperations),
   ...projectOperations,
-  ...specialistOperations,
 ];
 
 export async function executeEngineering(
