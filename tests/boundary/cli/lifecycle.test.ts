@@ -16,6 +16,10 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 const execute = promisify(execFile);
 const moduleURL = new URL("../../../scripts/lifecycle.mjs", import.meta.url)
   .href;
+const installerPath = fileURLToPath(
+  new URL("../../../scripts/install-source.mjs", import.meta.url),
+);
+const nativeWindows = process.platform === "win32";
 const supported = process.platform === "linux" || process.platform === "darwin";
 const write = async (path: string, value: string) => {
   await mkdir(dirname(path), { recursive: true });
@@ -32,6 +36,8 @@ const fixture = async () => {
     HOME: home,
     USERPROFILE: home,
     PATH: process.env.PATH,
+    SystemRoot: process.env.SystemRoot,
+    PATHEXT: process.env.PATHEXT,
     SHELL: "/bin/bash",
   };
   const run = async (expression: string) => {
@@ -68,6 +74,116 @@ const fixture = async () => {
   };
   return { home, root, current, run, release };
 };
+
+it.runIf(supported || nativeWindows)(
+  "plans and applies source setup and updates with Node, and uninstalls its owned launchers",
+  async () => {
+    const { current, home, release, run } = await fixture();
+    const options = '{ hosts:"none", noPath:true }';
+    const expected = {
+      command: process.execPath,
+      args: [installerPath, "--hosts", "none", "--no-path"],
+    };
+    await expect(
+      run(`life.lifecycleSetup({ ...${options}, apply:false }, uncalled)`),
+    ).resolves.toMatchObject({
+      installer: expected,
+      ...(nativeWindows
+        ? {
+            connections: {
+              ia: {
+                command: join(current, "bin", "runtime", "node.exe"),
+                args: [join(current, "ia", "scripts", "ia.mjs"), "mcp"],
+              },
+              rea: {
+                command: join(current, "bin", "runtime", "node.exe"),
+                args: [join(current, "rea", "scripts", "rea.mjs"), "mcp"],
+              },
+            },
+          }
+        : {}),
+    });
+    const applied = await run(`(async () => {
+        const options = ${options};
+        const plan = await life.lifecycleSetup({ ...options, apply:false }, uncalled);
+        return life.lifecycleSetup({ ...options, apply:true }, async (command, args) =>
+          JSON.stringify({ command, args }), plan);
+      })()`);
+    expect(JSON.parse(applied.installer_output)).toEqual({
+      command: expected.command,
+      args: [
+        ...expected.args,
+        "--approved-host-plan",
+        expect.stringMatching(/^[a-f0-9]{64}$/),
+        "--approved-current",
+        "",
+      ],
+    });
+    const releasePath = await release("build-previous");
+    await run(
+      'life.lifecycleUpdate({ rollback:"build-previous", apply:true }, healthy)',
+    );
+    const launchers = ["ia", "rea"].map((name) =>
+      join(home, ".local", "bin", nativeWindows ? `${name}.cmd` : name),
+    );
+    await expect(
+      run("life.lifecycleUpdate({ apply:false }, uncalled)"),
+    ).resolves.toMatchObject({ ...expected, previous: { path: releasePath } });
+    await expect(
+      run(`life.lifecycleUpdate({ apply:true }, async (command, args) =>
+        JSON.stringify({ command, args }))`),
+    ).resolves.toMatchObject({ output: JSON.stringify(expected) });
+    await expect(
+      run("life.lifecycleDoctor(uncalled, { checkMcp:false })"),
+    ).resolves.toMatchObject({
+      healthy: true,
+      installation: { owned_launchers: launchers },
+    });
+    if (nativeWindows) {
+      const calls = await run(`(async () => {
+        const calls = [];
+        await life.lifecycleDoctor(async (command, args) => {
+          calls.push({ command, args });
+          return healthy();
+        }, { checkMcp:true });
+        return calls;
+      })()`);
+      expect(calls[1]).toEqual({
+        command: process.execPath,
+        args: [
+          join(current, "rea", "scripts", "rea.mjs"),
+          "mcp",
+          "doctor",
+          "--json",
+        ],
+      });
+    }
+    await release("build-updated");
+    await expect(
+      run(
+        'life.lifecycleUpdate({ rollback:"build-updated", apply:true }, broken)',
+      ),
+    ).rejects.toMatchObject({
+      stderr: expect.stringContaining("fixture failure"),
+    });
+    await expect(
+      run("life.lifecycleUpdate({ apply:false }, uncalled)"),
+    ).resolves.toMatchObject({ previous: { path: releasePath } });
+
+    const active = await run(
+      'life.lifecycleUpdate({ rollback:"build-updated", apply:true }, healthy)',
+    );
+    expect(active).toMatchObject({ target: { name: "build-updated" } });
+    await expect(
+      run("life.lifecycleUninstall({ apply:true }, uncalled)"),
+    ).resolves.toMatchObject({
+      launchers,
+      retained_releases: ["build-previous", "build-updated"],
+    });
+    await expect(readdir(dirname(launchers[0]!))).resolves.toEqual([]);
+    await expect(readlink(current)).rejects.toMatchObject({ code: "ENOENT" });
+  },
+);
 
 it.runIf(supported)(
   "enumerates 40 routes and previews a manual client with both stdio commands",

@@ -59,7 +59,7 @@ export const automationSchema = z.strictObject({
     command: argv,
     timeout_ms: z.int().positive().max(1800000).default(300000),
   }),
-  rea_command: argv.default(["rea", "mcp"]),
+  rea_command: argv.exactOptional(),
   references: z
     .array(reference)
     .max(64)

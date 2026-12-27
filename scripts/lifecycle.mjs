@@ -19,6 +19,7 @@ import {
   deactivateRelease,
   executable,
   inspectRelease,
+  launcherFilename,
   ownedLaunchers,
   releaseLayout,
   retainedReleases,
@@ -28,6 +29,7 @@ import {
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const iaLauncher = join(packageRoot, "scripts", "ia.mjs");
 const automaticIds = Object.keys(automaticHosts);
+const nativeWindows = process.platform === "win32";
 const self = { command: process.execPath, args: [iaLauncher] };
 const find = (name) => executable(name, process.env);
 const run = (execute, connection, args, timeout) =>
@@ -35,8 +37,8 @@ const run = (execute, connection, args, timeout) =>
 const doctor = (execute, connection) =>
   run(execute, connection, ["mcp", "doctor", "--json"], 30_000);
 
-const shellTools = async () => {
-  const names = ["bash", "git", "npm", "tar", "curl"];
+const sourcePrerequisites = async () => {
+  const names = ["git", "npm"];
   return Object.fromEntries(
     await Promise.all(names.map(async (name) => [name, await find(name)])),
   );
@@ -131,6 +133,11 @@ const connectionPlan = (services) =>
     ]),
   );
 
+const sourceInstallerCommand = (...args) => ({
+  command: process.execPath,
+  args: [join(packageRoot, "scripts", "install-source.mjs"), ...args],
+});
+
 const sourceInstaller = async (layout, options, ids) => {
   if (
     options.local &&
@@ -138,16 +145,11 @@ const sourceInstaller = async (layout, options, ids) => {
   )
     throw new Error("--local requires an IA source checkout.");
   await ownedLaunchers(layout, true);
-  const command = await find("bash");
-  if (command === null)
-    throw new Error(
-      "The source installer requires Bash on Linux, macOS or WSL.",
-    );
-  const args = [join(packageRoot, "install.sh"), "--hosts", "none"];
+  const args = ["--hosts", "none"];
   if (ids.length) args.push("--clients", ids.join(","));
   if (options.local) args.push("--local");
   if (options.noPath) args.push("--no-path");
-  return { command, args };
+  return sourceInstallerCommand(...args);
 };
 
 const checkNpmServices = async (services) => {
@@ -254,8 +256,10 @@ export const lifecycleProviders = async () => {
     names.map(async (name) => ({ name, executable: await find(name) })),
   );
   const rea =
-    (await executable(join(layout.current, "bin", "rea"), process.env)) ??
-    (await find("rea"));
+    (await executable(
+      join(layout.current, "bin", launcherFilename("rea")),
+      process.env,
+    )) ?? (await find("rea"));
   return {
     node: process.execPath,
     rea,
@@ -299,9 +303,17 @@ export const lifecycleDoctor = async (execute, options) => {
     ? {
         ia: await checkServer(execute, self),
         rea:
-          providers.rea === null
-            ? { healthy: false, error: "REA executable unavailable." }
-            : await checkServer(execute, { command: providers.rea, args: [] }),
+          nativeWindows && release !== null
+            ? await checkServer(execute, {
+                command: release.node,
+                args: [join(layout.current, "rea", "scripts", "rea.mjs")],
+              })
+            : providers.rea === null
+              ? { healthy: false, error: "REA executable unavailable." }
+              : await checkServer(execute, {
+                  command: providers.rea,
+                  args: [],
+                }),
       }
     : null;
   return {
@@ -319,7 +331,7 @@ export const lifecycleDoctor = async (execute, options) => {
       ({ detected }) => detected === true,
     ),
     host_registrations: hostRegistrations,
-    source_prerequisites: await shellTools(),
+    source_prerequisites: await sourcePrerequisites(),
     servers,
   };
 };
@@ -401,15 +413,11 @@ export const lifecycleUpdate = async (options, execute) => {
       throw new Error(
         "Source updates track the IA source branch. Use --rollback with a retained source release.",
       );
-    const command = await find("bash");
-    if (command === null)
-      throw new Error("Bash is required for a source update.");
-    const args = [
-      join(packageRoot, "install.sh"),
+    const { command, args } = sourceInstallerCommand(
       "--hosts",
       "none",
       "--no-path",
-    ];
+    );
     const output = options.apply
       ? (await execute(command, args, 1_200_000)).trim()
       : null;

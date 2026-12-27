@@ -4,7 +4,7 @@ The [IA 1.1.0 release](development/engineering-status.md) includes 47 built-in I
 
 ## Start here
 
-- [Install IA and connect your coding harness](installation.md)
+- [Build IA and REA locally with one command](installation.md)
 - [Work through architecture, REA research, tooling and delivery](architecture/README.md)
 - [Use the IA CLI and MCP tools](guides/invention/invent-anything.md)
 

@@ -1,0 +1,12 @@
+# Paired source builds. Two matching 16-tooth gears on one assembly.
+units("mm")
+def deck(z,h,w,d)=box(w,d,h)|bevel(vertical,8,segs=8)|move(0,0,z)
+foot=deck(-12,5,81,49)|color(0.09,0.19,0.30)
+frame=deck(-7,5,84,52)|color(0.28,0.40,0.51)
+top=deck(-3,3,82,50)|color(0.79,0.88,0.94)
+def wheel(angle,x)=gear(16,module=2.25,h=7,bore=5.8,z0=0)|cut(cyl(2.7,12,z0=-2),at=[(11*cos(2*pi*i/6),11*sin(2*pi*i/6),0) for i in range(6)])|rot(0,0,angle)|move(x,0,0)
+ia=wheel(0,18)|mat("signal",color=(1,0.4,0.05),metallic=0.18)
+rea=wheel(11.25,-18)|mat("research",color=(0.01,0.67,0.69),metallic=0.18)
+bearing=pipe(5.7,3.4,10,z0=-1.5)|move(-18,0,0)|array(2,(36,0,0))|color(0.12,0.24,0.36)
+hub=cyl(3.3,11,z0=-1.5)|cut(cyl(1.8,6,segs=6,z0=6))|move(-18,0,0)|array(2,(36,0,0))|color(0.48,0.60,0.7)
+fasteners=inst(cyl(2.1,1.4,z0=-1.5)|cut(cyl(1.2,3,segs=6,z0=-0.9))|color(0.18,0.29,0.39),at=[(-34,-18,0),(34,-18,0),(-34,18,0),(34,18,0)])

@@ -27,6 +27,16 @@ const nodeModules = fileURLToPath(
   new URL("../../../node_modules", import.meta.url),
 );
 const linkType = process.platform === "win32" ? "junction" : "dir";
+const launcher = (name: string) =>
+  process.platform === "win32" ? `${name}.cmd` : name;
+
+const connection = (release: string, name: string) =>
+  process.platform === "win32"
+    ? {
+        command: join(release, "bin", "runtime", "node.exe"),
+        args: [join(release, name, "scripts", `${name}.mjs`), "mcp"],
+      }
+    : { command: join(release, "bin", name), args: ["mcp"] };
 
 const write = async (path: string, text: string) => {
   await mkdir(dirname(path), { recursive: true });
@@ -34,8 +44,14 @@ const write = async (path: string, text: string) => {
 };
 
 const makeRelease = async (release: string) => {
-  await write(join(release, "bin", "ia"), "# IA wrapper fixture\n");
-  await write(join(release, "bin", "rea"), "# REA wrapper fixture\n");
+  await write(join(release, "bin", launcher("ia")), "# IA wrapper fixture\n");
+  await write(join(release, "bin", launcher("rea")), "# REA wrapper fixture\n");
+  if (process.platform === "win32")
+    await symlink(
+      dirname(process.execPath),
+      join(release, "bin", "runtime"),
+      "junction",
+    );
   await write(join(release, "ia", "scripts", "ia.mjs"), "// IA fixture\n");
   await write(join(release, "rea", "scripts", "rea.mjs"), "// REA fixture\n");
   await write(
@@ -46,6 +62,22 @@ const makeRelease = async (release: string) => {
     join(release, "rea", "skills", "reverse-engineer-anything", "SKILL.md"),
     "# REA fixture\n",
   );
+};
+
+const stage = async (release: string) => {
+  await makeRelease(release);
+  const entry = join(release, "ia", "scripts", "register-hosts.mjs");
+  await copyFile(script, entry);
+  const library = join(dirname(entry), "lib");
+  await mkdir(library);
+  for (const file of ["hostClients.mjs", "installationLifecycle.mjs"]) {
+    await copyFile(
+      new URL(`../../../scripts/lib/${file}`, import.meta.url),
+      join(library, file),
+    );
+  }
+  await symlink(nodeModules, join(release, "ia", "node_modules"), linkType);
+  return entry;
 };
 
 const fixture = async () => {
@@ -62,6 +94,7 @@ const run = (
   hosts: string,
   options: {
     entry?: string;
+    activation?: string;
     environment?: Pick<NodeJS.ProcessEnv, "CODEX_HOME" | "CLAUDE_CONFIG_DIR">;
   } = {},
 ) => {
@@ -72,10 +105,16 @@ const run = (
   };
   delete env.CODEX_HOME;
   delete env.CLAUDE_CONFIG_DIR;
-  return execute(process.execPath, [options.entry ?? script, release, hosts], {
-    env: { ...env, ...options.environment },
-    timeout: 10_000,
-  });
+  return execute(
+    process.execPath,
+    [
+      options.entry ?? script,
+      ...(options.activation ? ["--activate", options.activation] : []),
+      release,
+      hosts,
+    ],
+    { env: { ...env, ...options.environment }, timeout: 10_000 },
+  );
 };
 
 const parseJson = async (path: string): Promise<unknown> =>
@@ -100,13 +139,7 @@ it("adds both servers and both skills to both hosts, preserves user settings and
   await run(home, release, "both");
 
   const expected = Object.fromEntries(
-    ["ia", "rea"].map((name) => [
-      name,
-      {
-        command: join(release, "bin", name),
-        args: ["mcp"],
-      },
-    ]),
+    ["ia", "rea"].map((name) => [name, connection(release, name)]),
   );
   const codexText = await readFile(codex, "utf8");
   const claudeText = await readFile(claude, "utf8");
@@ -173,8 +206,8 @@ it("uses overridden host config directories and keeps Codex skills in the shared
   await run(home, release, "both", options);
 
   const entries = {
-    ia: { command: join(release, "bin", "ia"), args: ["mcp"] },
-    rea: { command: join(release, "bin", "rea"), args: ["mcp"] },
+    ia: connection(release, "ia"),
+    rea: connection(release, "rea"),
   };
   expect(
     parseToml(await readFile(join(codex, "config.toml"), "utf8")),
@@ -237,20 +270,11 @@ it("preserves a conflicting pre-existing skill location", async () => {
   });
 });
 
-it("uses the supplied stable symlink before activation while validating the staged files", async () => {
+it("uses the supplied stable link before activation while validating the staged files", async () => {
   const { home, release, temporary } = await fixture();
   const staged = join(temporary, "release root", "staged version");
-  await makeRelease(staged);
-  const entry = join(staged, "ia", "scripts", "register-hosts.mjs");
-  await copyFile(script, entry);
-  const hostClients = new URL(
-    "../../../scripts/lib/hostClients.mjs",
-    import.meta.url,
-  );
-  await mkdir(join(dirname(entry), "lib"));
-  await copyFile(hostClients, join(dirname(entry), "lib", "hostClients.mjs"));
-  await symlink(nodeModules, join(staged, "ia", "node_modules"), linkType);
-  const missingWrapper = join(staged, "bin", "rea");
+  const entry = await stage(staged);
+  const missingWrapper = join(staged, "bin", launcher("rea"));
   await unlink(missingWrapper);
   await expect(run(home, release, "claude", { entry })).rejects.toMatchObject({
     code: 1,
@@ -266,20 +290,64 @@ it("uses the supplied stable symlink before activation while validating the stag
   await expect(stat(skill)).rejects.toMatchObject({ code: "ENOENT" });
   expect(await parseJson(join(home, ".claude.json"))).toMatchObject({
     mcpServers: {
-      ia: {
-        command: join(release, "bin", "ia"),
-        args: ["mcp"],
-      },
-      rea: {
-        command: join(release, "bin", "rea"),
-        args: ["mcp"],
-      },
+      ia: connection(release, "ia"),
+      rea: connection(release, "rea"),
     },
   });
   await symlink(staged, release, linkType);
+  if (process.platform === "win32") {
+    const command = connection(release, "ia").command;
+    expect((await execute(command, ["--version"])).stdout.trim()).toBe(
+      process.version,
+    );
+  }
   expect(await readFile(join(skill, "SKILL.md"), "utf8")).toBe(
     "# IA fixture\n",
   );
   await run(home, release, "claude", { entry });
   expect(await backupsOf(join(home, ".claude.json"))).toEqual([]);
+});
+
+it("restores host config and deletes only created skill links when activation fails", async () => {
+  const { home } = await fixture();
+  const root = join(home, ".local", "share", "invent-anything");
+  const release = join(root, "current");
+  const staged = join(root, "releases", "build-fixture");
+  const entry = await stage(staged);
+  await write(
+    join(staged, ".ia-release"),
+    `local ${"0".repeat(40)} ${process.execPath}\n`,
+  );
+  const foreignLauncher = join(home, ".local", "bin", launcher("rea"));
+  await write(foreignLauncher, "user-owned\n");
+  const claude = join(home, ".claude.json");
+  const original = '{"theme":"dark"}\n';
+  await write(claude, original);
+
+  await expect(
+    run(home, release, "both", { entry, activation: staged }),
+  ).rejects.toMatchObject({
+    code: 1,
+    stderr: expect.stringContaining("is unmanaged"),
+  });
+  expect(await readFile(foreignLauncher, "utf8")).toBe("user-owned\n");
+  expect(await readFile(claude, "utf8")).toBe(original);
+  expect(await backupsOf(claude)).toHaveLength(1);
+  await expect(stat(join(home, ".codex", "config.toml"))).rejects.toMatchObject(
+    {
+      code: "ENOENT",
+    },
+  );
+  for (const directory of [
+    join(home, ".agents", "skills"),
+    join(home, ".claude", "skills"),
+  ]) {
+    expect(await readdir(directory)).toEqual([]);
+  }
+  expect(
+    await readFile(
+      join(staged, "ia", "skills", "invent-anything", "SKILL.md"),
+      "utf8",
+    ),
+  ).toBe("# IA fixture\n");
 });

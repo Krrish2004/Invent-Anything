@@ -100,8 +100,11 @@ it.runIf(supported)(
     const guards = join(root, "isolated commands");
     await mkdir(home);
     await mkdir(guards);
-    const source = await readFile(install, "utf8");
-    const revision = /^rea_rev=([a-f0-9]{40})$/m.exec(source)?.[1];
+    const source = await readFile(
+      join(dirname(install), "scripts", "install-source.mjs"),
+      "utf8",
+    );
+    const revision = /const reaRevision = "([a-f0-9]{40})"/.exec(source)?.[1];
     expect(revision).toBeDefined();
     const nodeModules = fileURLToPath(
       new URL("../../../node_modules", import.meta.url),
@@ -189,5 +192,84 @@ esac
       join(dirname(releases), "current", "bin", "ia"),
     );
     expect(await readdir(releases)).toHaveLength(1);
+  },
+);
+
+it.runIf(supported)(
+  "releases the install lock and discards the stage after an interrupted REA fetch",
+  async () => {
+    const root = await createTestTempDirectory("ia-source-stop-");
+    const bin = join(root, "test-bin");
+    await mkdir(bin);
+    await writeFile(
+      join(bin, "git"),
+      `#!/bin/sh
+case "$3" in
+  init) exit 0 ;;
+  fetch) kill -INT "$PPID"; exec sleep 15 ;;
+  *) exit 97 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const env = {
+      HOME: root,
+      PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter),
+    };
+    await expect(
+      execute(
+        process.execPath,
+        [join(dirname(install), "scripts/install-source.mjs"), "--local"],
+        { env, timeout: 10000 },
+      ),
+    ).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining("interrupted"),
+    });
+    const managed = join(root, ".local", "share", "invent-anything");
+    expect(await readdir(managed)).toEqual(["releases"]);
+    expect(await readdir(join(managed, "releases"))).toEqual([]);
+  },
+);
+
+it.runIf(supported)(
+  "runs the public bootstrap from stdin, forwards flags and removes its checkout",
+  async () => {
+    const root = await createTestTempDirectory("ia-boot-");
+    const home = join(root, "temporary home");
+    const tmp = join(root, "temporary clones");
+    await mkdir(home);
+    await mkdir(tmp);
+    await writeFile(
+      join(root, "git"),
+      `#!/bin/sh
+set -eu
+case "$1" in
+ clone) mkdir -p scripts/lib; cp "$SOURCE/scripts/install-source.mjs" scripts/; cp "$SOURCE/scripts/lib/installationLifecycle.mjs" scripts/lib/ ;;
+ rev-parse) echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ;;
+ *) exit 97 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const { stdout } = await execute(
+      "sh",
+      ["-c", 'node - --dry-run --hosts cursor < "$SOURCE/install.cjs"'],
+      {
+        env: {
+          HOME: home,
+          TMPDIR: tmp,
+          SOURCE: dirname(install),
+          PATH: [root, dirname(process.execPath), process.env.PATH].join(
+            delimiter,
+          ),
+        },
+        timeout: 10000,
+      },
+    );
+    expect(stdout).toContain("Install IA (" + "a".repeat(40) + ")");
+    expect(stdout).toContain("MCP servers and skills: cursor");
+    expect(await readdir(tmp)).toEqual([]);
+    expect(await readdir(home)).toEqual([]);
   },
 );

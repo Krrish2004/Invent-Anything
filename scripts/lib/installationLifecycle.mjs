@@ -11,6 +11,7 @@ import {
   rmdir,
   symlink,
   unlink,
+  writeFile,
 } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import {
@@ -22,6 +23,8 @@ import {
   resolve,
 } from "node:path";
 
+const windows = process.platform === "win32";
+
 export const absent = async (read) => {
   try {
     return await read();
@@ -32,16 +35,23 @@ export const absent = async (read) => {
 };
 
 export const executable = async (name, environment, cwd = process.cwd()) => {
+  const env = (key) =>
+    environment[key] ??
+    (windows
+      ? Object.entries(environment).find(
+          ([name]) => name.toUpperCase() === key,
+        )?.[1]
+      : undefined);
   const local = name.includes("/") || name.includes("\\");
   const paths = local
     ? [resolve(cwd, name)]
-    : (environment.PATH ?? "")
+    : (env("PATH") ?? "")
         .split(delimiter)
         .filter(Boolean)
         .map((directory) => resolve(cwd, directory, name));
   const extensions =
-    process.platform === "win32" && !/\.[^\\/]+$/.test(name)
-      ? (environment.PATHEXT ?? ".EXE;.CMD;.BAT").split(";")
+    windows && !/\.[^\\/]+$/.test(name)
+      ? (env("PATHEXT") ?? ".EXE;.CMD;.BAT").split(";")
       : [""];
   for (const path of paths) {
     for (const extension of extensions) {
@@ -126,17 +136,54 @@ export const retainedReleases = async (layout) => {
   return releases.sort();
 };
 
+export const launcherFilename = (name) => (windows ? `${name}.cmd` : name);
+export const directoryLinkType = windows ? "junction" : "dir";
+
+const launchers = (layout) =>
+  ["ia", "rea"].map((name) => {
+    const filename = launcherFilename(name);
+    return {
+      path: join(layout.bin, filename),
+      target: join(layout.current, "bin", filename),
+      content: windows
+        ? Buffer.from(
+            `@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%~dp0..\\share\\invent-anything\\current\\bin\\${filename}" %*\r\n`,
+          )
+        : undefined,
+    };
+  });
+
+const launcherOwned = async ({ path, target, content }, entry) => {
+  if (windows)
+    return (
+      entry.isFile() &&
+      entry.size === content.length &&
+      (await readFile(path)).equals(content)
+    );
+  return (
+    entry.isSymbolicLink() &&
+    resolve(dirname(path), await readlink(path)) === target
+  );
+};
+
+const createLauncher = ({ path, target, content }) =>
+  windows
+    ? writeFile(path, content, { flag: "wx" })
+    : symlink(target, path, "file");
+
+const removeLauncher = async (launcher) => {
+  if (!(await launcherOwned(launcher, await lstat(launcher.path))))
+    throw new Error(`Launcher changed while removing ${launcher.path}.`);
+  await unlink(launcher.path);
+};
+
 export const ownedLaunchers = async (layout, rejectForeign = false) => {
   const owned = [];
-  for (const name of ["ia", "rea"]) {
-    const path = join(layout.bin, name);
+  for (const launcher of launchers(layout)) {
+    const { path } = launcher;
     const entry = await absent(() => lstat(path));
     if (!entry) continue;
-    if (
-      entry.isSymbolicLink() &&
-      resolve(layout.bin, await readlink(path)) ===
-        join(layout.current, "bin", name)
-    ) {
+    if (await launcherOwned(launcher, entry)) {
       owned.push(path);
       continue;
     }
@@ -169,19 +216,42 @@ export const activateRelease = async (layout, release) => {
   const next = join(layout.root, `.current-${randomUUID()}`);
   await mkdir(layout.bin, { recursive: true });
   const owned = new Set(await ownedLaunchers(layout, true));
-  await symlink(release.path, next, "dir");
-  const added = [];
+  const previous =
+    windows && (await activeRelease(layout)) !== null
+      ? join(layout.root, `.previous-${randomUUID()}`)
+      : undefined;
+  await symlink(release.path, next, directoryLinkType);
+  const undo = [() => unlink(next)];
   try {
-    for (const name of ["ia", "rea"]) {
-      const path = join(layout.bin, name);
-      if (owned.has(path)) continue;
-      await symlink(join(layout.current, "bin", name), path, "file");
-      added.push(path);
+    for (const launcher of launchers(layout)) {
+      if (owned.has(launcher.path)) continue;
+      await createLauncher(launcher);
+      undo.push(() => removeLauncher(launcher));
+    }
+    if (previous !== undefined) {
+      // Windows cannot rename a directory junction over an existing junction.
+      await rename(layout.current, previous);
+      undo.push(() => rename(previous, layout.current));
     }
     await rename(next, layout.current);
+    if (previous !== undefined) {
+      undo.push(() => rename(layout.current, next));
+      await unlink(previous);
+    }
   } catch (error) {
-    for (const path of added) await unlink(path);
-    await unlink(next);
+    const problems = [];
+    for (const recover of undo.reverse()) {
+      try {
+        await recover();
+      } catch (cause) {
+        problems.push(cause.message);
+      }
+    }
+    if (problems.length)
+      throw new Error(
+        `${error.message} Activation recovery incomplete. ${problems.join(" ")}`,
+        { cause: error },
+      );
     throw error;
   }
 };
@@ -192,24 +262,22 @@ export const deactivateRelease = async (layout, release) => {
       "The active installation changed. Preview uninstall again.",
     );
   const removed = [];
+  const owned = new Set(await ownedLaunchers(layout));
   try {
-    for (const path of await ownedLaunchers(layout)) {
-      await unlink(path);
-      removed.push(path);
+    for (const launcher of launchers(layout)) {
+      if (!owned.has(launcher.path)) continue;
+      await removeLauncher(launcher);
+      removed.push(launcher);
     }
     await unlink(layout.current);
   } catch (error) {
-    const recovered = await Promise.allSettled(
-      removed.map((path) =>
-        symlink(join(layout.current, "bin", basename(path)), path, "file"),
-      ),
-    );
+    const recovered = await Promise.allSettled(removed.map(createLauncher));
     const missing = removed.filter(
       (_, i) => recovered[i]?.status === "rejected",
     );
     if (missing.length)
       throw new Error(
-        `${error.message} Unable to restore launchers: ${missing.join(", ")}.`,
+        `${error.message} Unable to restore launchers: ${missing.map(({ path }) => path).join(", ")}.`,
         { cause: error },
       );
     throw error;
@@ -232,5 +300,8 @@ export const prepareActivation = async (home, currentPath, activationPath) => {
     (activationPath !== currentPath && activationPath !== selected.path)
   )
     throw new Error("Activation requires an existing managed release.");
-  return () => activateRelease(layout, selected);
+  return {
+    release: selected,
+    complete: () => activateRelease(layout, selected),
+  };
 };

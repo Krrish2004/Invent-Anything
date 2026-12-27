@@ -72,6 +72,12 @@ Keep the benchmark JSON with the run conditions. Token counts are estimates. GNU
 
 ## Rebuild the figures
 
-Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders eight separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `workflow.png`, `discovery.png`, `specialists.png` and `training.png` under `docs/media/`.
+Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders nine separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `installation.png`, `workflow.png`, `discovery.png`, `specialists.png` and `training.png` under `docs/media/`.
 
-The discovery chart uses the [recorded benchmark](engineering-status.md#guidance-lookup-benchmark). If you update those measurements, change both labels and scale the progressive bar against the full-catalog value before rendering again. The Pulse recording and terminal screenshots document an earlier run and are maintained separately.
+The discovery chart uses the [recorded benchmark](engineering-status.md#guidance-lookup-benchmark). If you update those measurements, change both labels and scale the progressive bar against the full-catalog value before rendering again. The Pulse media uses selected output from a real CLI run with a synthetic reference. To reproduce the two stills, GIF and 23-second silent MP4, build IA and REA first. Use Python 3.10 or later, FFmpeg with libx264, librsvg and the same fonts.
+
+```sh
+python3 -B docs/media/source/render-pulse.py --rea-entry ../rea/scripts/rea.mjs
+```
+
+The capture uses a temporary workspace, analyzes the sample with REA and exercises the IA build and verification steps. The presentation abbreviates the evidence ID. No frontier or specialist session is simulated in the recording.

@@ -16,17 +16,17 @@ cat > "$work/hero.svg" <<SVG
   <path stroke="#8da2b6" stroke-width="2" d="M1040 52h24m-12 -12v24 M1040 548h24m-12 -12v24 M1636 52h24m-12 -12v24 M1636 548h24m-12 -12v24"/>
   <g font-family="DejaVu Sans Mono" font-size="24" letter-spacing="3" fill="#334c65">
     <path fill="#f16b20" d="M89 165l20 -40h13l-20 40zm22 0 20 -40h13l-20 40z"/>
-    <text x="170" y="154">IA  /  ENGINEERING WORKFLOW</text>
+    <text x="170" y="154">IA  /  SOURCE EDITION</text>
     <text x="90" y="470">CODEX  +  CLAUDE CODE</text>
   </g>
   <g font-family="Inter" fill="#10283f">
     <text x="82" y="300" font-weight="bold" font-size="116" letter-spacing="-6">Invent Anything</text>
-    <text x="90" y="376" font-size="42" letter-spacing="-1">From a specification to a tested product</text>
+    <text x="90" y="376" font-size="39" letter-spacing="-1">From a goal, paper or SRS to working software</text>
   </g>
 </svg>
 SVG
 rsvg-convert "$work/hero.svg" -o ../hero.png
-for scene in layers lens drive product catalog specialist batch; do
+for scene in layers lens drive product catalog specialist batch pair; do
   sculta eval --strict --scene --view iso --size 1050 --render "$work/$scene.png" "$scene.sculta"
 done
 
@@ -124,3 +124,22 @@ SVG
 for figure in specialists training; do
   rsvg-convert "$work/$figure.svg" -o "../$figure.png"
 done
+
+cat > "$work/installation.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="510" font-family="Inter" fill="#112b43">
+<linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f6f8fc"/><stop offset="1" stop-color="#eaedf4"/></linearGradient>
+<rect width="100%" height="100%" fill="url(#paper)"/>
+$(scene_image pair 32 -8 548)
+<text x="623" y="86" font-family="DejaVu Sans Mono" font-size="24" fill="#12666a" letter-spacing="3">SOURCE INSTALL  /  IA + REA</text>
+<text x="619" y="166" font-size="53" font-weight="bold" letter-spacing="-2">One command builds both tools</text>
+<path stroke="#c2cfdc" stroke-width="2" d="M623 208h895"/>
+<g font-size="30">
+<circle cx="635" cy="266" r="11" fill="#008889"/>
+<text x="670" y="277" font-weight="bold">REA</text><text x="785" y="277">Studies reference software and exports evidence.</text>
+<circle cx="635" cy="336" r="11" fill="#ef7228"/>
+<text x="670" y="347" font-weight="bold">IA</text><text x="785" y="347">Tracks design decisions, builds and checks.</text>
+</g>
+<text x="623" y="438" font-size="28" fill="#344e66">Both MCP servers connect to Codex and Claude Code.</text>
+</svg>
+SVG
+rsvg-convert "$work/installation.svg" -o ../installation.png

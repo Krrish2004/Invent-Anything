@@ -4,42 +4,40 @@
 
 [![npm version](https://img.shields.io/npm/v/ia-agents?label=ia-agents)](https://www.npmjs.com/package/ia-agents)
 
-Give **Codex or Claude Code** a goal, a research paper or a software requirements specification. Invent Anything (IA) helps the agent turn it into a design, study how existing software solves each problem, build missing tools and test the result against the original request.
+Give **Codex or Claude Code** a goal, research paper or software requirements specification. IA helps the agent design the system, research each module with [REA](https://github.com/morluto/rea), build missing tools and test the product against the original request. The workspace keeps the architecture, evidence and decisions so another session can pick up the work.
 
-IA keeps the architecture, decisions, open questions and test results in your workspace. [Reverse Engineer Anything (REA)](https://github.com/morluto/rea) supplies the research tools. Your coding agent uses both MCP servers and decides what still needs work.
-
-[Install](#install) · [Try a project](#start-a-project) · [Demo](#see-it-work) · [47 built-in tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Local specialists](#local-tool-specialists) · [Documentation](docs/README.md)
+[Install](#install) · [Try a project](#start-a-project) · [Watch the demo](#see-it-work) · [47 tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Local specialists](#local-tool-specialists) · [Docs](docs/README.md)
 
 ## Install
 
-**Install IA with REA from source.** Run this as a regular user on Linux, macOS or WSL with Node.js 24.22.1, npm, Bash, Git, curl and tar available.
+**Run one command as your regular user.** Have Git, curl and Node.js with npm on PATH. The tested Linux build uses Node.js 24.22.1. Use x64 Node.js on Windows.
+
+**Linux, macOS or WSL**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
 ```
 
-The [installer](install.sh) builds IA from `main` and REA from a pinned source revision. It checks both MCP servers, registers them with Codex and Claude Code, and links their skills. Restart your terminal and coding host, then check both connections.
+**Windows 10 or 11 · PowerShell or Command Prompt**
 
-```sh
-ia doctor --check-mcp --json
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
 ```
 
-Look for `"healthy":true` and both server versions. Use `ia capabilities --json` to check other clients. IA lists **40 client definitions**, with automatic registration for nine and manual instructions for the rest. [Preview changes, choose clients, update or uninstall](docs/installation.md).
+The [installer](install.cjs) fetches IA and a pinned revision of [morluto/rea](https://github.com/morluto/rea), builds both on your machine and checks both MCP servers before switching releases. It adds the `ia` and `rea` commands, registers Codex and Claude Code and links their skills. Windows setup can download a temporary compiler for the native modules.
+
+![IA coordinates design and verification. REA analyzes reference implementations. Both build locally and connect to the coding host.](docs/media/installation.png)
+
+Restart your terminal and coding host. To check both servers, run `ia doctor --check-mcp --json` and look for `"healthy":true`. The [installation guide](docs/installation.md) covers prerequisites, platform verification, preview, other clients, updates and rollback.
 
 <details>
-<summary>Install from a checkout or use the npm release</summary>
+<summary>Install from a local checkout or use the published CLI</summary>
 
-From a source checkout, run `bash install.sh --local --hosts both` to build that checkout with REA.
+From the checkout root, run `node scripts/install-source.mjs --local` to build that copy with REA. To install only the commands, add `--hosts none`.
 
-The [published IA 1.1.0 package](https://www.npmjs.com/package/ia-agents/v/1.1.0) includes the 47 built-in tools. To install both CLIs through npm, run the following command and [connect the servers manually](#connect-an-mcp-client).
-
-```sh
-npm install -g ia-agents@1.1.0 rea-agents
-```
+The [published IA 1.1.0 package](https://www.npmjs.com/package/ia-agents/v/1.1.0) predates the new installer and optional specialist runtime. For a separate npm installation, run `npm install -g ia-agents@1.1.0 rea-agents` and [connect the servers manually](#connect-an-mcp-client).
 
 </details>
-
-**Experimental local specialists** are available in this checkout. The [operator guide](docs/guides/invention/specialists.md) covers separate worker setup, per-tool training and frontier takeover. Normal installation leaves learning off.
 
 ## Start a project
 
@@ -61,7 +59,7 @@ Open the same workspace and choose `resume_invention`. Ask the agent to compare 
 
 [![Watch Pulse go from design to verification](docs/media/demo.gif)](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)
 
-**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · The demo shows a real Pulse run using source version 23.0.0. The parser and summary module passed integration, all five tests passed, and the CLI returned `{"count":3,"mean":6}`.
+**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · This scripted walkthrough shows selected CLI output from IA 1.1.0. REA analyzes a synthetic JavaScript reference. IA records the design and checks the build. Pulse passes five tests, returns `{"count":3,"mean":6}` for the sample input and reports an invalid number on line 2.
 
 | Architecture at revision 7                                                                                  | Project verification                                                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -159,4 +157,4 @@ Build the checkout first. Claude Code and Codex plugin manifests use the checkou
 
 Run `npm run check:fast` for static checks and `npm test` for the test suite.
 
-The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, workflow, discovery and specialist figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).
+The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, installation, workflow, discovery and specialist figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).

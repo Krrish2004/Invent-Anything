@@ -25,21 +25,19 @@ import {
   clientId,
   clientRoutes,
 } from "./lib/hostClients.mjs";
+import {
+  absent,
+  directoryLinkType,
+  launcherFilename,
+  prepareActivation,
+} from "./lib/installationLifecycle.mjs";
 
 const usage =
   "Run node scripts/register-hosts.mjs <absolute release root> <both|auto|codex|claude|cursor|none>.";
+const windows = process.platform === "win32";
 
 const isRecord = (value) =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-const absent = async (operation) => {
-  try {
-    return await operation();
-  } catch (cause) {
-    if (cause?.code === "ENOENT") return undefined;
-    throw cause;
-  }
-};
 
 const decodeBytes = (bytes) =>
   new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -160,6 +158,13 @@ const hostConnection = (service, type) => ({
 
 const managedRemoval = (connection, saved, name, path) => {
   if (saved?.command !== connection.command) return false;
+  // On Windows both services and unrelated MCP servers can run in Node.
+  if (
+    windows &&
+    connection.args.length > 1 &&
+    saved.args?.[0] !== connection.args[0]
+  )
+    return false;
   if (
     !isDeepStrictEqual(
       Object.entries(saved).sort(),
@@ -282,6 +287,8 @@ const prepareSkill = async (directory, service, remove) => {
   );
 };
 
+const windowsRuntime = (release) => join(release, "bin", "runtime", "node.exe");
+
 export const stableServices = (release) =>
   [
     ["ia", "invent-anything"],
@@ -289,24 +296,30 @@ export const stableServices = (release) =>
   ].map(([name, skillName]) => ({
     name,
     skillName,
-    launcher: join(release, "bin", name),
+    ...(windows
+      ? {
+          launcher: windowsRuntime(release),
+          args: [join(release, name, "scripts", `${name}.mjs`), "mcp"],
+        }
+      : { launcher: join(release, "bin", name) }),
     skillPath: join(release, name, "skills", skillName),
   }));
 
-const servicesIn = async (release) => {
+const servicesIn = async (release, selected) => {
   const scriptPackage = fileURLToPath(new URL("../", import.meta.url));
   const source =
-    basename(scriptPackage) === "ia" ? dirname(scriptPackage) : release;
+    selected?.path ??
+    (basename(scriptPackage) === "ia" ? dirname(scriptPackage) : release);
   const services = stableServices(release);
-  for (const { name, skillName } of services) {
-    for (const path of [
-      join(source, "bin", name),
-      join(source, name, "scripts", `${name}.mjs`),
-      join(source, name, "skills", skillName, "SKILL.md"),
-    ]) {
-      if (!(await absent(() => stat(path)))?.isFile())
-        throw new Error(`Release is missing a regular file at ${path}.`);
-    }
+  const releaseFiles = services.flatMap(({ name, skillName }) => [
+    join(source, "bin", launcherFilename(name)),
+    join(source, name, "scripts", `${name}.mjs`),
+    join(source, name, "skills", skillName, "SKILL.md"),
+  ]);
+  if (windows) releaseFiles.push(windowsRuntime(source));
+  for (const path of releaseFiles) {
+    if (!(await absent(() => stat(path)))?.isFile())
+      throw new Error(`Release is missing a regular file at ${path}.`);
   }
   return services;
 };
@@ -380,20 +393,10 @@ const writeHostChanges = async (
         if (resolve(dirname(path), await readlink(path)) !== target)
           throw new Error(`Skill link changed while removing ${path}.`);
         await unlink(path);
-        undo.push(() =>
-          symlink(
-            target,
-            path,
-            process.platform === "win32" ? "junction" : "dir",
-          ),
-        );
+        undo.push(() => symlink(target, path, directoryLinkType));
       } else {
         await mkdir(dirname(path), { recursive: true });
-        await symlink(
-          target,
-          path,
-          process.platform === "win32" ? "junction" : "dir",
-        );
+        await symlink(target, path, directoryLinkType);
         undo.push(async () => {
           if (resolve(dirname(path), await readlink(path)) !== target)
             throw new Error(`Skill link changed during recovery: ${path}.`);
@@ -514,16 +517,14 @@ const register = async (args) => {
       ? automaticSelection(selection, homedir(), process.env)
       : [...new Set(clients.split(",").map(clientId))];
   if (ids.length === 0 && activation === undefined) return;
-  const services = await servicesIn(resolve(root));
-  const complete =
+  const prepared =
     activation === undefined
       ? undefined
-      : await (
-          await import("./lib/installationLifecycle.mjs")
-        ).prepareActivation(homedir(), root, activation);
+      : await prepareActivation(homedir(), root, activation);
+  const services = await servicesIn(resolve(root), prepared?.release);
   const result = await editHostRegistrations(services, ids, {
     apply: true,
-    complete,
+    complete: prepared?.complete,
     expectedPlan:
       activation === undefined
         ? undefined

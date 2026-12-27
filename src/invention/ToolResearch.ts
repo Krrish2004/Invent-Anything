@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { relative, join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -32,7 +34,17 @@ async function analyze(
     throw new Error(
       "REA must examine the pinned JavaScript entry in the selected application.",
     );
-  const [command, ...args] = config.rea_command;
+  // Windows cannot spawn the managed batch launcher directly over stdio.
+  const [requested, ...args] = config.rea_command ?? ["rea", "mcp"];
+  const paired =
+    process.platform === "win32" &&
+    config.rea_command === undefined &&
+    existsSync(new URL("../../../.ia-release", import.meta.url));
+  const command = paired ? process.execPath : requested;
+  if (paired)
+    args.unshift(
+      fileURLToPath(new URL("../../../rea/scripts/rea.mjs", import.meta.url)),
+    );
   const client = new Client({ name: "ia-tool-research", version: "1" });
   const transport = new StdioClientTransport({ command: command!, args });
   const options = { timeout: 120000, ...(signal ? { signal } : {}) };

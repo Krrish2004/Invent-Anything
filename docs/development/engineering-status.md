@@ -17,6 +17,12 @@ The published `ia-agents@1.1.0` release has 47 built-in tools, nine guided promp
 | 9. [Release engineering](release.md)                            | Metadata, tarball smoke checks, local site, catalog generation, caching, fixtures, mutation and benchmark commands | Tested on Linux. Windows and Termux archive commands require target hosts. Duplication and unused-export reports are diagnostic. GitHub Actions remain disabled.                                |
 | 10. Client routes                                               | Nine automatic routes and 31 manual definitions                                                                    | Config fixtures and a local Codex discovery check cover part of the matrix. Registration does not demonstrate an actual session in all 40 clients.                                              |
 
+## Source installer qualification
+
+A Linux install with a temporary home built both projects from source. The combined doctor reported healthy after Codex and Claude Code registration. The IA catalog had 47 tools and the pinned REA catalog had 303. Managed uninstall removed the active pair.
+
+Windows Node.js 24.22.1 under Wine exercised command launchers, host registration, activation, rollback and uninstall. WinLibs compiled both source addons with verified headers. Their artifact checks and Node-API loads passed. Wine could not provide the Windows access-control proofs required by the production loaders. Native Windows and macOS installation still require end-to-end checks.
+
 ## Unreleased local specialists
 
 The current checkout adds a disabled-by-default Linux specialist runtime. A configured, authenticated host session can expose five additional MCP controls. The host owns the originating conversation, tool execution, review and takeover. The coordinator manages authorized demonstrations, training and adapter releases. See the [operator guide](../guides/invention/specialists.md).
