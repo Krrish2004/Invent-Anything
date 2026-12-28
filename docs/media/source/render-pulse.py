@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Regenerate the Pulse screenshots, silent MP4 and GIF from fresh CLI output.
 
-Requires built IA and REA checkouts, Node.js, Python 3.10+, FFmpeg (libx264), librsvg, Inter,
-and DejaVu Sans Mono. From the IA root:
+Requires a built IA checkout with its embedded REA runtime, Node.js,
+Python 3.10+, FFmpeg (libx264), librsvg, Inter and DejaVu Sans Mono.
+Run from the IA root.
 
-    python3 -B docs/media/source/render-pulse.py --rea-entry ../rea/scripts/rea.mjs
+    python3 -B docs/media/source/render-pulse.py
 
 The run uses a temporary HOME, synthetic reference and workspace. The display
 extracts selected values from CLI JSON, abbreviates the REA evidence ID, and
-adds captions. It does not depict an autonomous host session.
+adds captions and illustrative thumbnails rendered by the bundled Sculta CLI.
 """
 
 import argparse
+from base64 import b64encode
 from functools import partial
 from html import escape
 import json
@@ -48,9 +50,10 @@ def label(
     )
 
 
-def panel(step, title, caption, stat, stat_caption, version, lines):
+def panel(step, title, caption, stat, stat_caption, version, lines, thumbnail):
     frame = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{WIDTH}" height="{HEIGHT}">',
         f'<rect width="100%" height="100%" fill="{PAPER}"/>',
         '<path d="M48 121h1344 M48 716h1344" stroke="#c3d0dd" stroke-width="1.5"/>',
         f'<path d="M48 87l13-25h9L57 87zm14 0 13-25h9L71 87z" fill="{ORANGE}"/>',
@@ -64,15 +67,19 @@ def panel(step, title, caption, stat, stat_caption, version, lines):
             font=MONO,
             anchor="end",
         ),
-        label(title[0], 48, 263, 55, weight=700, spacing=-2),
-        label(title[1], 48, 322, 55, weight=700, spacing=-2),
+        '<svg x="48" y="149" width="164" height="152" viewBox="0 31 480 449" '
+        'overflow="hidden">',
+        f'<image width="480" height="480" xlink:href="data:image/png;base64,{thumbnail}"/>',
+        "</svg>",
+        label(title[0], 48, 363, 55, weight=700, spacing=-2),
+        label(title[1], 48, 422, 55, weight=700, spacing=-2),
         *[
-            label(line, 50, 384 + index * 34, 25, color=MUTED)
+            label(line, 50, 470 + index * 32, 25, color=MUTED)
             for index, line in enumerate(caption)
         ],
-        '<path d="M50 513h343" stroke="#c3d0dd" stroke-width="1.5"/>',
-        label(stat, 48, 589, 48, color=TEAL, weight=700, spacing=-2),
-        label(stat_caption, 50, 627, 22, color=MUTED),
+        '<path d="M50 557h343" stroke="#c3d0dd" stroke-width="1.5"/>',
+        label(stat, 48, 618, 48, color=TEAL, weight=700, spacing=-2),
+        label(stat_caption, 50, 653, 22, color=MUTED),
         '<rect x="445" y="155" width="947" height="519" rx="16" fill="#c5d1dd"/>',
         f'<rect x="440" y="149" width="952" height="519" rx="16" fill="{TERMINAL}"/>',
         '<path d="M440 204h952" stroke="#31475b" stroke-width="1.5"/>',
@@ -155,7 +162,11 @@ def make_scenes(result):
         (546, result["invalid_output"], "output"),
     ]
     reference_lines = [
-        (249, "$ rea analyze-javascript-application ../reference \\", "command"),
+        (
+            249,
+            "$ ia research analyze-javascript-application ../reference \\",
+            "command",
+        ),
         (281, "  --detail summary --evidence_output reference.json", "command"),
         (338, "source              statistics.mjs", "output"),
         (370, f"operation           {result['operation']}", "output"),
@@ -247,7 +258,40 @@ def make_scenes(result):
     ]
 
 
-def render_frames(scenes):
+def render_thumbnails(work, ia_entry):
+    source = Path(__file__).resolve().parent
+    thumbnails = {}
+    for name, model in (
+        ("reference", "lens"),
+        ("architecture", "core"),
+        ("build", "drive"),
+        ("terminal", "product"),
+    ):
+        preview = work / f"{model}.png"
+        subprocess.run(
+            [
+                "node",
+                ia_entry,
+                "sculta",
+                "eval",
+                "--strict",
+                "--scene",
+                "--view",
+                "iso",
+                "--size",
+                "480",
+                "--render",
+                preview,
+                source / f"{model}.sculta",
+            ],
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+        thumbnails[name] = b64encode(preview.read_bytes()).decode("ascii")
+    return thumbnails
+
+
+def render_frames(scenes, thumbnails):
     for name, seconds, render, lines in scenes:
         # Reveal prior output alongside the next typed command. Keep final
         # frames on screen long enough to read each selection at README width.
@@ -258,13 +302,13 @@ def render_frames(scenes):
             end = command + 1
             if end < len(lines) and lines[end][1].startswith("  --"):
                 end += 1
-            yield f"{name}-step-{index}", 0.45, render(lines[:end])
-        yield name, seconds - 0.45 * len(commands), render(lines)
+            yield f"{name}-step-{index}", 0.45, render(lines[:end], thumbnails[name])
+        yield name, seconds - 0.45 * len(commands), render(lines, thumbnails[name])
 
 
-def encode(work, scenes):
+def encode(work, scenes, thumbnails):
     timeline = ["ffconcat version 1.0"]
-    for name, seconds, svg in render_frames(scenes):
+    for name, seconds, svg in render_frames(scenes, thumbnails):
         svg_path = work / f"{name}.svg"
         svg_path.write_text(svg, encoding="utf-8")
         subprocess.run(
@@ -325,16 +369,14 @@ def encode(work, scenes):
 def main():
     root = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rea-entry", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=root / "docs/media")
     args = parser.parse_args()
 
     with TemporaryDirectory(prefix="ia-pulse-") as tmp:
         work = Path(tmp)
-        result = capture(
-            work, root / "scripts/ia.mjs", args.rea_entry.resolve(strict=True)
-        )
-        encode(work, make_scenes(result))
+        ia_entry = root / "scripts/ia.mjs"
+        result = capture(work, ia_entry)
+        encode(work, make_scenes(result), render_thumbnails(work, ia_entry))
         args.output.mkdir(parents=True, exist_ok=True)
         for filename in ("architecture.png", "terminal.png", "demo.mp4", "demo.gif"):
             shutil.copyfile(work / filename, args.output / filename)

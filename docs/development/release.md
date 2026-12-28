@@ -1,13 +1,14 @@
 # Local release qualification
 
-IA packages the CLI, MCP server, setup and host registration scripts, product guides, plugins, skill, and applicable notices. npm already carries `ia-agents@1.1.0`. Qualification runs on the maintainer's machine. Publishing and tagging are separate release steps.
+The IA 1.2.0 candidate packages the engineering CLI and MCP server, embedded REA runtime, Sculta launcher, setup tools, plugins, skill, guides and notices. Qualify the candidate from a clean checkout. The package is private. Publishing and tagging require separate authorization.
 
 ## Prepare the candidate
 
-Use the Node and npm versions declared in `.nvmrc` and `package.json`. Before publishing a new release, update the package and lockfile to a new version together. Update the same version in `server.json`, the three plugin manifests and the Invent Anything skill frontmatter, then regenerate and check the runtime constants.
+Use the Node and npm versions declared in `.nvmrc` and `package.json`. For a new release, align the version in the package, lockfile, `server.json`, three plugin manifests and Invent Anything skill frontmatter. Regenerate the runtime constants before running the checks.
 
 ```sh
 npm run metadata:generate
+npm ci
 npm run metadata:check
 npm run docs:check
 npm run verify:dependencies
@@ -15,7 +16,7 @@ npm run check:fast
 npm test
 ```
 
-The package allowlist in `package.json` owns archive contents. Build the Windows addon only for an authorized Windows package and verify its artifact manifest on that platform. Record which platforms and real providers were exercised. [Contributing](../../CONTRIBUTING.md)
+`npm test` builds both runtimes before running the IA suite. The package allowlist in `package.json` defines archive contents. A Windows x64 candidate with the native addon needs a target-built addon and a verified artifact manifest. [Contributing](../../CONTRIBUTING.md)
 
 ## Inspect and start the tarball
 
@@ -24,9 +25,16 @@ npm run verify:package
 npm run verify:package:smoke
 ```
 
-The first command inspects the npm pack file list. The second creates a real tarball, installs it with production dependencies in an isolated temporary prefix, and checks both CLI aliases, guided workflow discovery and MCP startup against the candidate version. It defaults to the local npm cache. If dependencies are missing from the cache, qualification can fetch them using `npm run verify:package:smoke -- --online`. Run the smoke check from a freshly built checkout. Keep the shipping package private until publication approval.
+`verify:package` checks the packing inventory, including required files, relative links in IA Markdown, orphaned compiled outputs and the optional Windows addon pair. `verify:package:smoke` creates a tarball, installs its production dependencies in a temporary prefix and allows the candidate's postinstall to prepare embedded REA. It checks both CLI aliases, guided workflow discovery, IA and REA MCP startup and catalog counts, and the pinned Sculta version. It also evaluates a watertight 2 × 3 × 4 box through the installed Sculta CLI and checks its volume and surface area. The smoke check uses the npm cache by default. Use `npm run verify:package:smoke -- --online` when the cache lacks required dependencies.
 
-Record the tarball version, file inventory, platform, test results, npm install outcome, MCP startup and any provider gaps next to the release notes. Use the [tool workflow verification guide](../architecture/README.md) for a real IA and REA integration check. Package dependencies retain their own licenses. [Notices](../../THIRD_PARTY_NOTICES.md)
+The generic smoke check discards its temporary tarball. To retain a local archive, run the following from the same fresh build after the smoke check passes.
+
+```sh
+mkdir -p .cache/release
+npm pack --ignore-scripts --pack-destination .cache/release
+```
+
+Record the archive version, SHA-256 digest, packing inventory, source revision, build platform and Node and npm versions. Include the observed test, isolated installation and startup results. Separately record any platforms, real providers and autonomous delivery criteria still awaiting their own checks. Use the engineering harness checks below for an IA and REA integration exercise. Package dependencies retain their own licenses. [Notices](../../THIRD_PARTY_NOTICES.md)
 
 ## Check the catalog and repeat builds
 
@@ -64,12 +72,12 @@ Keep the benchmark JSON with the run conditions. Token counts are estimates. GNU
 
 ## Rebuild the figures
 
-Use a source checkout for this step. The npm archive includes the rendered figures only. Install Sculta, librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono. Run `bash docs/media/source/render.sh` from the repository root. The script renders seven separate scenes in strict mode and adds captions for the README and guides. It writes `hero.png`, `installation.png`, `workflow.png` and `discovery.png` under `docs/media/`.
+Use a built source checkout with librsvg (including `rsvg-convert`), Inter and DejaVu Sans Mono installed. Run `bash docs/media/source/render.sh` from the repository root. The script uses the bundled `ia sculta` launcher to render eight models in strict mode and adds captions for the README and guides. It writes `hero.png`, `installation.png`, `workflow.png` and `discovery.png` under `docs/media/`.
 
-The discovery chart uses the [recorded benchmark](engineering-status.md#guidance-lookup-benchmark). If you update those measurements, change both labels and scale the progressive bar against the full-catalog value before rendering again. The Pulse media uses selected output from a real CLI run with a synthetic reference. To reproduce the two stills, GIF and 23-second silent MP4, build IA and REA first. Use Python 3.10 or later, FFmpeg with libx264, librsvg and the same fonts.
+The discovery figure shows the full and hot-cold catalog counts. IA starts with 6 tools out of 47 and REA starts with 5 out of 303. The Pulse media uses selected output from a real CLI run with a synthetic reference. To reproduce the stills, GIF and silent MP4, use Python 3.10 or later, FFmpeg with libx264, librsvg and the same fonts.
 
 ```sh
-python3 -B docs/media/source/render-pulse.py --rea-entry ../rea/scripts/rea.mjs
+python3 -B docs/media/source/render-pulse.py
 ```
 
-The capture uses a temporary workspace, analyzes the sample with REA and exercises the IA build and verification steps. The presentation abbreviates the evidence ID. No frontier session is simulated in the recording.
+The script uses a temporary workspace and bundled `ia research` and `ia sculta` commands. It analyzes the sample, exercises the IA build and verification steps and abbreviates the evidence ID for display.

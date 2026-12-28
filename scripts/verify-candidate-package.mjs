@@ -15,7 +15,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -25,10 +25,15 @@ assert.ok(
   npm,
   "Run this check through npm run verify:package or npm run verify:package:smoke",
 );
-const run = (script, args = [], cwd = root, env = process.env) =>
+const run = (
+  script,
+  args = [],
+  { cwd = root, env = process.env, input } = {},
+) =>
   execFileSync(process.execPath, [script, ...args], {
     cwd,
     env,
+    input,
     encoding: "utf8",
     maxBuffer: 8 * 1024 * 1024,
     timeout: 120_000,
@@ -36,16 +41,14 @@ const run = (script, args = [], cwd = root, env = process.env) =>
 // npm forwards the parent project's allowScripts as an environment option.
 // The temporary smoke project declares its own lifecycle script permissions.
 const npmRun = (args, cwd) =>
-  run(
-    npm,
-    args,
+  run(npm, args, {
     cwd,
-    Object.fromEntries(
+    env: Object.fromEntries(
       Object.entries(process.env).filter(
         ([key]) => key.toLowerCase() !== "npm_config_allow_scripts",
       ),
     ),
-  );
+  });
 const platform = process.argv
   .find((value) => value.startsWith("--platform="))
   ?.slice("--platform=".length);
@@ -66,8 +69,12 @@ if (platform === "windows") {
 }
 
 const required = [
+  ".nvmrc",
   "LICENSE",
   "README.md",
+  "CHANGELOG.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
   "THIRD_PARTY_NOTICES.md",
   "dist/main.js",
   "dist/cli/lifecycleCommands.js",
@@ -103,6 +110,8 @@ const required = [
   "docs/media/workflow.png",
   "docs/media/installation.png",
   "docs/media/discovery.png",
+  "docs/media/demo.mp4",
+  "docs/media/source/pulse_capture.py",
   "docs/guides/invention/project-operations.md",
   "docs/guides/invention/software-recipes.md",
   "docs/development/capabilities.md",
@@ -118,7 +127,44 @@ const required = [
   "docs/specs/invention/autonomous-delivery/spec.md",
 ];
 
-function checkFiles(pack) {
+async function checkDocumentationLinks(files) {
+  const targets = new Set([...files, "."]);
+  for (const file of files) {
+    for (
+      let parent = posix.dirname(file);
+      !targets.has(parent);
+      parent = posix.dirname(parent)
+    ) {
+      targets.add(parent);
+    }
+  }
+  const failures = [];
+  let links = 0;
+  for (const file of files) {
+    if (!file.endsWith(".md") || file.startsWith("research/")) continue;
+    const document = (await readFile(join(root, file), "utf8")).replace(
+      /^ *```.*\n[\s\S]*?^ *``` *$/gmu,
+      "",
+    );
+    for (const [, destination] of document.matchAll(/\]\(([^\s)]+)\)/gu)) {
+      if (/^(?:[a-z][a-z\d+.-]*:|#)/iu.test(destination)) continue;
+      const target = posix
+        .join(
+          posix.dirname(file),
+          decodeURIComponent(destination.split("#", 1)[0]),
+        )
+        .replace(/\/$/u, "");
+      links++;
+      if (destination.startsWith("/") || !targets.has(target)) {
+        failures.push(`${file}: missing ${destination}`);
+      }
+    }
+  }
+  assert.deepEqual(failures, [], "Broken relative links in IA package docs");
+  console.log(`Checked ${links} relative links in IA package docs.`);
+}
+
+async function checkFiles(pack) {
   assert.equal(pack.name, pkg.name, "Packed npm identity");
   assert.equal(pack.version, pkg.version, "Packed npm version");
   const files = new Set(pack.files.map(({ path }) => path));
@@ -148,6 +194,7 @@ function checkFiles(pack) {
     nativeCount === 0 || nativeCount === 2,
     "The optional Windows addon and manifest must ship together",
   );
+  await checkDocumentationLinks(files);
   console.log(`Checked ${files.size} files for ${pack.id}.`);
 }
 
@@ -156,7 +203,7 @@ async function verifyInstalled(directory) {
   const cli = join(installed, pkg.bin.ia);
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
-      ([name]) => !/^(IA_|COMPLETE$)/iu.test(name),
+      ([name]) => !/^(IA_|REA_|SCULTA_|COMPLETE$)/iu.test(name),
     ),
   );
   env.HOME = env.USERPROFILE = directory;
@@ -164,6 +211,7 @@ async function verifyInstalled(directory) {
   env.XDG_CACHE_HOME = join(directory, "cache");
   env.IA_CONFIG_HOME = join(directory, "ia-config");
   env.IA_TOOL_HOME = join(directory, "tools");
+  const session = { cwd: directory, env };
   for (const alias of Object.keys(pkg.bin)) {
     const shim = join(
       directory,
@@ -176,20 +224,14 @@ async function verifyInstalled(directory) {
       run(
         process.platform === "win32" ? join(installed, pkg.bin[alias]) : shim,
         ["--version"],
-        directory,
-        env,
+        session,
       ).trim(),
       pkg.version,
       `Installed ${alias} version`,
     );
   }
   const workflows = JSON.parse(
-    run(
-      cli,
-      ["guided-workflows", "--action", "list", "--json"],
-      directory,
-      env,
-    ),
+    run(cli, ["guided-workflows", "--action", "list", "--json"], session),
   );
   assert.ok(
     workflows.workflows.some(
@@ -197,9 +239,7 @@ async function verifyInstalled(directory) {
     ),
     "Installed CLI guidance",
   );
-  const doctor = JSON.parse(
-    run(cli, ["mcp", "doctor", "--json"], directory, env),
-  );
+  const doctor = JSON.parse(run(cli, ["mcp", "doctor", "--json"], session));
   assert.equal(doctor.ok, true, "Installed MCP startup");
   assert.equal(doctor.profile, "full", "Installed default MCP catalog profile");
   assert.equal(doctor.tools.observed, 47, "Installed built-in IA tools");
@@ -212,7 +252,7 @@ async function verifyInstalled(directory) {
   );
   assert.equal(doctor.server.version, pkg.version, "Installed MCP version");
   const research = JSON.parse(
-    run(cli, ["research", "mcp", "doctor", "--json"], directory, env),
+    run(cli, ["research", "mcp", "doctor", "--json"], session),
   );
   assert.equal(
     research.healthy ?? research.ok,
@@ -220,7 +260,21 @@ async function verifyInstalled(directory) {
     "Bundled research startup",
   );
   assert.equal((research.inventory ?? research).tools.observed, 303);
-  assert.match(run(cli, ["sculta", "--version"], directory, env), /0\.5\.1/u);
+  assert.equal(
+    run(cli, ["sculta", "--version"], session).trim(),
+    "sculta " + pkg.dependencies["sculta-3d"],
+    "Installed Sculta version",
+  );
+  const box = JSON.parse(
+    run(cli, ["sculta", "eval", "--json", "--strict", "-"], {
+      ...session,
+      input: "block = box(2,3,4)\n",
+    }),
+  );
+  assert.equal(box.ok, true, "Installed Sculta strict evaluation");
+  assert.equal(box.parts.block.volume, 24, "Installed Sculta box volume");
+  assert.equal(box.parts.block.surface_area, 52, "Installed Sculta box area");
+  assert.equal(box.parts.block.watertight, true, "Installed Sculta topology");
 }
 
 async function retainPlatformPackage(directory, pack) {
@@ -248,7 +302,7 @@ if (platform === undefined && !process.argv.includes("--smoke")) {
   const [pack] = JSON.parse(
     npmRun(["pack", "--ignore-scripts", "--dry-run", "--json"]),
   );
-  checkFiles(pack);
+  await checkFiles(pack);
 } else {
   const directory = await mkdtemp(join(tmpdir(), "ia-package-smoke-"));
   try {
@@ -261,7 +315,7 @@ if (platform === undefined && !process.argv.includes("--smoke")) {
         directory,
       ]),
     );
-    checkFiles(pack);
+    await checkFiles(pack);
     await writeFile(
       join(directory, "package.json"),
       JSON.stringify({

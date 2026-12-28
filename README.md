@@ -1,147 +1,108 @@
-![Invent Anything — Engineering workflow for Codex and Claude Code](docs/media/hero.png)
+![Invent Anything — Design, research and test software with your coding agent](docs/media/hero.png)
 
 # Invent Anything
 
-[![npm version](https://img.shields.io/npm/v/ia-agents?label=ia-agents)](https://www.npmjs.com/package/ia-agents)
+**Invent Anything (IA)** gives Codex, Claude Code and other MCP clients a persistent workspace for software projects. Start with a goal, a paper or a requirements document. Your agent can trace a design decision back to a reference, see which modules depend on it and rerun the affected tests after a change.
 
-Give **Codex or Claude Code** a goal, research paper or software requirements specification. IA helps the agent design the system, research each module with [REA](https://github.com/morluto/rea), build missing tools and test the product against the original request. The workspace keeps the architecture, evidence and decisions so another session can pick up the work.
+[Install](#install) · [Try Pulse](#start-a-project) · [MCP setup](#connect-an-mcp-client) · [Documentation](docs/README.md) · [Release notes](CHANGELOG.md)
 
-[Install](#install) · [Try a project](#start-a-project) · [Watch the demo](#see-it-work) · [47 tools](docs/guides/invention/tool-inventory.md) · [Nine workflows](docs/guides/invention/invent-anything.md#guided-workflows) · [Docs](docs/README.md)
+## How the agent works
+
+![The IA workflow. Design modules and tests, research mechanisms with REA, prepare tools, integrate the parts and verify the result. Failed checks return to the affected design.](docs/media/workflow.png)
+
+IA records the architecture, evidence, file ownership and test results in `.ia/`. The bundled **Reverse Engineer Anything (REA)** runtime studies reference software and exports evidence. When a build needs a missing operation, **Tool Creator** can compare a new tool against a reference, publish it locally and return to the original project.
+
+The agent checks the working product against your original request. You can inspect the evidence, reopen a decision or continue in another session. [Architecture walkthrough](docs/architecture/README.md) · [Tool Creator](docs/guides/invention/tool-creator.md) · [Project history](docs/guides/invention/project-operations.md)
 
 ## Install
 
-**Run one command as your regular user.** Have Git, curl and Node.js with npm on PATH. The tested Linux build uses Node.js 24.22.1. Use x64 Node.js on Windows.
+Use Git and Node.js with npm. The Linux release checks use Node.js 24.22.1 and npm 11.16.0. Run the installer as your regular user.
 
-**Linux, macOS or WSL**
+**From the 1.2.0 candidate source directory** on Linux, macOS, Windows or WSL
+
+```sh
+node scripts/install-source.mjs --local
+```
+
+**From GitHub** using the current `main` branch
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
 ```
 
-**Windows 10 or 11 · PowerShell or Command Prompt**
+On Windows, use `curl.exe` in PowerShell or Command Prompt. The installer builds IA and REA together, checks both servers and registers them with Codex and Claude Code. Add `--hosts none` to the local installer command for a CLI-only setup.
 
-```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
+Restart your terminal and coding host, then check the installation.
+
+```sh
+ia --version
+ia doctor --check-mcp --json
 ```
 
-The [installer](install.cjs) fetches one IA source tree, builds IA and its [embedded REA research runtime](research/README.md) locally and checks both MCP servers before switching releases. It adds the `ia` and `rea` commands, registers Codex and Claude Code and links their skills. Windows setup can download a temporary compiler for the native modules.
-
-![IA coordinates design and verification. REA analyzes reference implementations. Both build locally and connect to the coding host.](docs/media/installation.png)
-
-Restart your terminal and coding host. To check both servers, run `ia doctor --check-mcp --json` and look for `"healthy":true`. The [installation guide](docs/installation.md) covers prerequisites, platform verification, preview, other clients, updates and rollback.
-
-<details>
-<summary>Install from a local checkout or use the published CLI</summary>
-
-From the checkout root, run `node scripts/install-source.mjs --local` to build that copy with REA. To install only the commands, add `--hosts none`.
-
-Use this checkout or its [qualified archive](docs/installation.md#use-an-npm-archive) for the integrated build. Run `ia research --help` for the research CLI and `ia sculta --help` for Sculta-Pipe. [See all 22 capabilities and verification limits](docs/development/capabilities.md).
-
-</details>
+Look for `"healthy":true`. The [installation guide](docs/installation.md) covers local npm archives, setup previews, other clients, updates and rollback. Native Windows and macOS qualification is still pending.
 
 ## Start a project
 
-Open a project directory in your coding host. Try this request with the Invent Anything skill or the `invent_anything` MCP prompt.
+Open an empty project directory and choose the `invent_anything` MCP prompt or the [Invent Anything skill](skills/invent-anything/SKILL.md). Try this request.
 
-> Build Pulse, a CLI that reads one number per line from standard input and prints the count and mean as JSON. Reject invalid lines with a useful error. Use IA to design the architecture first. Research comparable implementations with REA, document the design, then build and test the CLI. Show me the result for 3, 6 and 9.
+> Build Pulse, a command-line program that reads one number per line from stdin. Print the count and arithmetic mean as JSON. For invalid input, report the line number and exit with an error. Show me the design, test both paths and demonstrate the result for 3, 6 and 9.
 
-For a paper or SRS, supply its path as `source_reference` and set `input_kind` in the prompt. The agent identifies relevant implementations and asks you for a specific missing source, version or authorized local copy when necessary.
+For a paper or specification, give the agent the source path and identify which result or requirement to reproduce. Use `resume_invention` in the same workspace to continue later. [All nine guided workflows](docs/guides/invention/invent-anything.md#guided-workflows)
 
-### Choose a workflow
+### See it work
 
-In the source build, run `ia guided-workflows --json` or call `guided_workflows` with `{"action":"list"}`. Use `invent_anything` for the full project or choose a focused prompt such as `research_module`, `create_toolset` or `verify_delivery`. [See all nine workflows and examples](docs/guides/invention/invent-anything.md#guided-workflows).
+[![Pulse walkthrough from reference analysis to five passing tests](docs/media/demo.gif)](docs/media/demo.mp4)
 
-### Continue after an interruption
+The 23-second walkthrough uses a synthetic JavaScript reference and real CLI calls. The two modules parse readings and compute the summary. Five tests check the implementation, including the error path. The example returns `{"count":3,"mean":6}` and identifies an invalid value on line 2.
 
-Open the same workspace and choose `resume_invention`. Ask the agent to compare the current design with the original request, review unresolved questions and continue from the last verified step. The [project records guide](docs/guides/invention/project-operations.md) covers requirement changes, evidence bundles and handoff to another workspace.
+[Run the example locally](docs/guides/invention/pulse.md) · [Watch the MP4](docs/media/demo.mp4) · [Inspect the design](docs/media/architecture.png) · [View the test results](docs/media/terminal.png)
 
-## See it work
+## Connect an MCP client
 
-[![Watch Pulse go from design to verification](docs/media/demo.gif)](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)
+Use one `ia` executable and a separate connection for each service you need. The default installer configures engineering and research. Add Sculta for geometry work.
 
-**[Watch the 23-second MP4](https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/docs/media/demo.mp4)** · This scripted walkthrough shows selected CLI output from IA 1.1.0. REA analyzes a synthetic JavaScript reference. IA records the design and checks the build. Pulse passes five tests, returns `{"count":3,"mean":6}` for the sample input and reports an invalid number on line 2.
+| Service | Command           | Use it for                                                                    |
+| ------- | ----------------- | ----------------------------------------------------------------------------- |
+| IA      | `ia mcp`          | Plan modules, coordinate builds and verify delivery with 47 built-in tools.   |
+| REA     | `ia research mcp` | Inspect authorized references and export evidence with 303 research tools.    |
+| Sculta  | `ia sculta mcp`   | Evaluate Sculta-Pipe, inspect geometry, manage checkpoints and export models. |
 
-| Architecture at revision 7                                                                                  | Project verification                                                                                  |
-| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [![Two modules ready to build with REA evidence](docs/media/architecture.png)](docs/media/architecture.png) | [![Five tests passed and no verification problems](docs/media/terminal.png)](docs/media/terminal.png) |
-
-## How the agent works
-
-![IA maps requirements to modules, REA studies each mechanism, Tool Creator supplies missing tools, and the host verifies delivery.](docs/media/workflow.png)
-
-1. **Design the product.** The host turns the original request into responsibilities, interfaces and acceptance checks. IA records them in the workspace ledger.
-2. **Research each module.** The host uses REA to inspect existing software and records implementation details and evidence in the architecture. For unfamiliar behavior, it decomposes the module and repeats the process. Unresolved questions stay visible.
-3. **Prepare the tools.** Once the design is ready, the host checks what it can reuse. [Tool Creator](docs/guides/invention/tool-creator.md) helps it develop lightweight, Rust-first alternatives for missing operations, compare them with references and publish qualified tools on the same IA server. The agent then returns to the parent project.
-4. **Build and verify.** IA tracks changes, runs checks and reports failures. The host compares the working product with the original request, decides whether the design still fits and continues wherever work remains.
-
-Read the [architecture walkthrough](docs/architecture/README.md), [product contract](docs/specs/invention/autonomous-delivery/spec.md) and [outstanding verification work](docs/specs/invention/autonomous-delivery/tasks.md). The Pulse example demonstrates a bounded workflow. Delivery of arbitrary projects still depends on the coding model, available evidence and test coverage.
+Clients that refresh their tool lists can use progressive discovery. Set `IA_MCP_TOOL_CATALOG_PROFILE=hot-cold` for IA and `REA_MCP_TOOL_CATALOG_PROFILE=hot-cold` for REA. The initial catalogs contain six and five entries respectively. Use `discover_tools` to activate additional operations. [Catalog configuration](docs/guides/invention/mcp-discovery.md)
 
 ## Work from the terminal
 
-The single-command workflow starts or resumes a workspace, plans the goal, builds and tests the leaves, then verifies the result. When no planner or builder is configured, it uses the installed Claude Code CLI. Custom commands run with your local permissions. Use a workspace you control and review its configuration before running them.
+```sh
+ia guided-workflows --json
+ia guidance --query "architecture first" --limit 3 --json
+ia research --help
+ia sculta spec
+```
+
+To plan and build a project from the terminal, configure your planner and builder or use the default Claude Code CLI. These commands run with your account's permissions.
 
 ```sh
 mkdir -p ./work/word-counter
 ia invent word-counter \
   --goal "Build a CLI that counts whitespace-separated words from stdin." \
-  --workspace "$PWD/work/word-counter" \
-  --runner node --progress
+  --workspace "$PWD/work/word-counter" --runner node --progress
+ia inspect-invention "$PWD/work/word-counter" --view tree
 ```
 
-For manual control, use `ia start-invention`, `ia record-invention-knowledge`, `ia decide-invention-node`, and `ia submit-invention-build`. The workspace retains its ledger, event log and configuration in `.ia/`. Inspect the tree with `ia inspect-invention "$PWD/work/word-counter" --view tree`.
+[Planner and builder configuration](docs/guides/invention/invent-anything-from-a-name.md) · [Manual CLI walkthrough](docs/guides/invention/invent-anything.md) · [Sculta-Pipe recipe](docs/guides/invention/embedded-research.md)
 
-For the research workflow use the guided MCP prompt, which starts with `architecture_first: true`. Inspect its current design from the CLI.
+## Develop and verify
 
 ```sh
-ia inspect-invention /absolute/path/to/workspace --view architecture --json
+npm ci
+npm run build
+npm run check:fast
+npm test
 ```
 
-Save `architecture.markdown` as a revisioned snapshot in the project docs. Check `architecture.next` for the next step and `architecture.ready` for structural readiness.
+The first build installs the research runtime's locked dependencies. For local plugins, build the checkout before loading its manifest. Enable one registration per service in each client.
 
-For an Internet Archive reference you have permission to acquire, a build from source includes `ia torrent-find search.json` and `ia torrent-download download.json`, also available as the MCP tools `torrent_find` and `torrent_download`. Search sends the query to Internet Archive. Download previews offline by default. Applied downloads use HTTPS web seeds and verify every torrent piece. Verify the item's rights and upstream integrity before inspecting it with REA. [Find and acquire an archival reference](docs/guides/invention/invent-anything.md#find-and-acquire-an-archival-reference).
-
-## Connect an MCP client
-
-The source installer configures Claude Code and Codex for engineering and research. Manual clients can use one executable for all three stdio servers. Add Sculta for geometry sessions.
-
-| Server                    | Command | Arguments      |
-| ------------------------- | ------- | -------------- |
-| Invent Anything           | `ia`    | `mcp`          |
-| Reverse Engineer Anything | `ia`    | `research mcp` |
-| Sculta-Pipe               | `ia`    | `sculta mcp`   |
-
-Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#diagnose-a-setup).
-
-### Choose how tools load
-
-The default catalog advertises 47 built-in tools plus any tools you publish locally. Clients that refresh their tool list can start with a smaller catalog and use `discover_tools` to activate more tools on demand. Preview the change, apply it, then restart the MCP connection.
-
-```sh
-ia config --set IA_MCP_TOOL_CATALOG_PROFILE=hot-cold --json
-ia config --set IA_MCP_TOOL_CATALOG_PROFILE=hot-cold --apply --json
-```
-
-![Estimated context for one guidance lookup was 311,077 tokens with the full catalog and 72,582 with progressive discovery.](docs/media/discovery.png)
-
-In this [local benchmark](docs/development/engineering-status.md#guidance-lookup-benchmark), both profiles returned the same section. Repeat lookups with the catalog already loaded used an estimated 718 tokens in either profile. Actual model usage depends on the client and task.
-
-See [MCP discovery, resource templates and completions](docs/guides/invention/mcp-discovery.md) and [settings, search and saved CLI results](docs/guides/invention/engineering.md).
-
-Input schemas default to `compact`. Set `IA_MCP_INPUT_SCHEMA_PROFILE=full` for expanded field descriptions. Outputs default to `full`. Clients with small frame limits can use `IA_MCP_OUTPUT_SCHEMA_PROFILE=compact` or `off`. These settings affect discovery only. The server still validates calls and results.
-
-## Local plugins
-
-Build the checkout first. Claude Code and Codex plugin manifests use the checkout launcher, which requires both `dist/` and `node_modules/` in the plugin directory. For Claude Code, run `claude --plugin-dir /absolute/path/to/IA` from your project. For Cursor and the Codex project configuration, put the local package's `ia` executable on PATH first. Enable only one IA registration per client. The [Invent Anything skill](skills/invent-anything/SKILL.md) and planner, builder and verifier prompts are available in the repository.
-
-## Documentation and development
-
-- [What was tested and what remains open](docs/development/engineering-status.md)
-- [IA and REA capability audit](docs/audits/2026-12-27-rea-comparison/README.md)
-- [Workflow guide](docs/guides/invention/invent-anything.md)
-- [Automated planning and building](docs/guides/invention/invent-anything-from-a-name.md)
-- [Guides and specifications](docs/README.md)
-- [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)
-
-Run `npm run check:fast` for static checks and `npm test` for the test suite.
-
-The [Sculta models and rendering script](https://github.com/Krrish2004/Invent-Anything/tree/main/docs/media/source) in the source checkout reproduce the header, installation, workflow and discovery figures. See the [figure build instructions](docs/development/release.md#rebuild-the-figures).
+- [Product contract](docs/specs/invention/autonomous-delivery/spec.md) and [delivery checklist](docs/specs/invention/autonomous-delivery/tasks.md)
+- [Contributor guide](CONTRIBUTING.md) and [security reporting](SECURITY.md)
+- [Capability inventory](docs/development/capabilities.md) and [verification limits](docs/development/engineering-status.md)
+- [Release checks and Sculta figure sources](docs/development/release.md#rebuild-the-figures)
+- [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md)

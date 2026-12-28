@@ -1,105 +1,119 @@
 #!/usr/bin/env bash
-# Requires Sculta, librsvg, Inter and DejaVu Sans Mono.
+# Rebuild the four public figures with IA's pinned Sculta engine and librsvg.
 set -euo pipefail
 cd "$(dirname "$0")"
 work=$(mktemp -d)
-trap 'rm -- "$work"/*; rmdir "$work"' EXIT
-sculta eval --strict --scene --view iso --size 1200 --render "$work/core.png" core.sculta
-cat > "$work/hero.svg" <<SVG
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1700" height="600">
-  <linearGradient id="paper" x2="0" y2="1">
-    <stop stop-color="#f6f8fc"/><stop offset="1" stop-color="#eaedf4"/>
-  </linearGradient>
-  <rect width="1700" height="600" fill="url(#paper)"/>
-  <clipPath id="crop"><rect x="1090" width="520" height="600"/></clipPath>
-  <image clip-path="url(#crop)" x="1050" width="600" height="600" xlink:href="data:image/png;base64,$(base64 < "$work/core.png" | tr -d '\n')"/>
-  <path stroke="#8da2b6" stroke-width="2" d="M1040 52h24m-12 -12v24 M1040 548h24m-12 -12v24 M1636 52h24m-12 -12v24 M1636 548h24m-12 -12v24"/>
-  <g font-family="DejaVu Sans Mono" font-size="24" letter-spacing="3" fill="#334c65">
-    <path fill="#f16b20" d="M89 165l20 -40h13l-20 40zm22 0 20 -40h13l-20 40z"/>
-    <text x="170" y="154">IA  /  SOURCE EDITION</text>
-    <text x="90" y="470">CODEX  +  CLAUDE CODE</text>
-  </g>
-  <g font-family="Inter" fill="#10283f">
-    <text x="82" y="300" font-weight="bold" font-size="116" letter-spacing="-6">Invent Anything</text>
-    <text x="90" y="376" font-size="39" letter-spacing="-1">From a goal, paper or SRS to working software</text>
-  </g>
-</svg>
-SVG
-rsvg-convert "$work/hero.svg" -o ../hero.png
-for scene in layers lens drive product catalog pair; do
-  sculta eval --strict --scene --view iso --size 1050 --render "$work/$scene.png" "$scene.sculta"
+trap 'rm -r -- "$work"' EXIT
+for scene in core layers lens drive build product catalog pair; do
+  node ../../../scripts/ia.mjs sculta eval --strict --scene --view iso --size 1440 \
+    --render "$work/$scene.png" "$scene.sculta" > "$work/$scene.txt"
+  head -1 "$work/$scene.txt"
 done
 
-# Crop the viewport label and keep the full geometry. Place labels separately
-# so they stay sharp at both README and documentation-site widths.
-scene_image() {
+# The isometric viewport puts its orientation label in the top left margin.
+# Crop only that margin. All solids and their shadows come from Sculta.
+model() {
   local scene=$1 x=$2 y=$3 size=$4
-  local data
-  data=$(base64 < "$work/$scene.png" | tr -d '\n')
-  printf '<svg x="%s" y="%s" width="%s" height="%s" viewBox="0 46 1050 1004" preserveAspectRatio="xMidYMin slice" overflow="hidden"><image width="1050" height="1050" xlink:href="data:image/png;base64,%s"/></svg>\n' "$x" "$y" "$size" "$size" "$data"
+  printf '<svg x="%s" y="%s" width="%s" height="%s" viewBox="0 60 1440 1380" overflow="hidden"><image width="1440" height="1440" xlink:href="data:image/png;base64,' "$x" "$y" "$size" "$size"
+  base64 < "$work/$scene.png" | tr -d '\n'
+  printf '"/></svg>\n'
+}
+paper() {
+  cat <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="$1" height="$2" font-family="Inter" fill="#10293e">
+<defs>
+<linearGradient id="wash" x2="0" y2="1"><stop stop-color="#f5f7fb"/><stop offset="1" stop-color="#eaedf4"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#31516a" opacity=".28" fill="none"/></pattern>
+<style>.mono{font-family:DejaVu Sans Mono;font-size:23px;letter-spacing:2px}.title{font-size:52px;font-weight:700;letter-spacing:-2px}.body{font-size:30px;fill:#355167}</style>
+</defs>
+<rect width="100%" height="100%" fill="url(#wash)"/>
+SVG
+}
+finish() {
+  rsvg-convert "$work/$1.svg" -o "../$1.png"
+}
+cat > "$work/hero.svg" <<SVG
+$(paper 1680 520)
+<path fill="#10293e" d="M0 0H1130L970 520H0Z"/>
+<path fill="url(#grid)" d="M0 0H1130L970 520H0Z"/>
+<g transform="translate(75,84)">
+<path fill="#ff823f" d="M0 31L16 0h13L13 31zm23 0L39 0h13L36 31z"/>
+<text class="mono" fill="#a4e5de" x="74" y="25">IA  /  SOFTWARE ENGINEERING</text>
+<text x="-6" y="178" font-size="119" letter-spacing="-6" font-weight="bold" fill="white">Invent Anything</text>
+<text y="256" font-size="39" fill="#e2ecf4" letter-spacing="-1">Design, research and test software</text>
+<text y="307" font-size="39" fill="#e2ecf4" letter-spacing="-1">with your coding agent.</text>
+</g>
+$(model core 1126 0 515)
+<path d="M1170 47h32m-16 -16v32 M1546 47h32m-16 -16v32 M1170 467h32m-16 -16v32 M1546 467h32m-16 -16v32" stroke="#8ca1b1" stroke-width="2"/>
+</svg>
+SVG
+finish hero
+
+stage() {
+  local center=$1
+  cat <<SVG
+$(model "$2" "$((center-134))" 119 268)
+<g text-anchor="middle">
+<text x="$center" y="448" font-size="36" font-weight="bold" letter-spacing="-1">$3</text>
+<text x="$center" y="497" font-size="27" fill="#334e63">$4</text>
+<text x="$center" y="533" font-size="27" fill="#334e63">$5</text>
+</g>
+SVG
 }
 cat > "$work/workflow.svg" <<SVG
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1680" height="540" font-family="Inter" fill="#112b43">
-<rect width="100%" height="100%" fill="#f6f8fc"/>
-<path stroke="#c8d4e0" stroke-width="2" d="M420 45v450 M840 45v450 M1260 45v450"/>
-$(scene_image layers 60 70 300)
-$(scene_image lens 480 70 300)
-$(scene_image drive 900 70 300)
-$(scene_image product 1320 70 300)
-<g font-family="DejaVu Sans Mono" font-size="23" fill="#12666a" letter-spacing="2">
-<text x="44" y="58">01 / IA</text><text x="464" y="58">02 / REA</text>
-<text x="884" y="58">03 / TOOL CREATOR</text><text x="1304" y="58">04 / HOST + IA</text>
+$(paper 1800 680)
+<rect width="1800" height="100" fill="#10293e"/>
+<text x="56" y="66" font-size="43" letter-spacing="-1" font-weight="bold" fill="white">The IA workflow</text>
+<text x="1744" y="61" text-anchor="end" class="mono" fill="#a4e5de">GOAL  /  PAPER  /  REQUIREMENTS</text>
+<rect y="119" width="1800" height="268" fill="url(#wash)"/>
+$(stage 180 layers 'Design' 'Map requirements' 'to modules and tests.')
+$(stage 540 lens 'Research' 'Use REA to study' 'each mechanism.')
+$(stage 900 drive 'Prepare tools' 'Reuse tools or build' 'the missing ones.')
+$(stage 1260 build 'Integrate' 'Build each part and' 'connect its interfaces.')
+$(stage 1620 product 'Verify' 'Test the product' 'against the request.')
+<g fill="none" stroke="#117b80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path id="arrow" d="M330 255h60m-17 -16l17 16 -17 16"/>
+<use xlink:href="#arrow" x="360"/><use xlink:href="#arrow" x="720"/><use xlink:href="#arrow" x="1080"/>
+<path stroke="#ce571e" d="M1620 569v32q0 17 -17 17H1302 M498 618H197q-17 0 -17 -17v-32m-14 16l14 -16 14 16"/>
 </g>
-<g font-size="37" font-weight="bold" letter-spacing="-1">
-<text x="44" y="422">Design</text><text x="464" y="422">Research</text>
-<text x="884" y="422">Equip</text><text x="1304" y="422">Deliver</text>
-</g>
-<g font-size="25" fill="#344e66">
-<text x="44" y="467">Map the requirements</text><text x="44" y="499">to modules and tests.</text>
-<text x="464" y="467">Study each mechanism.</text><text x="464" y="499">Split unresolved parts.</text>
-<text x="884" y="467">Reuse existing tools.</text><text x="884" y="499">Build what’s missing.</text>
-<text x="1304" y="467">Build and test against</text><text x="1304" y="499">the original request.</text>
-</g>
+<text x="900" y="628" text-anchor="middle" font-size="29" font-weight="600" fill="#9d421b">If a check fails, revisit the affected design and retest.</text>
 </svg>
 SVG
-cat > "$work/discovery.svg" <<SVG
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="555" font-family="Inter" fill="#112b43">
-<rect width="100%" height="100%" fill="#f6f8fc"/>
-$(scene_image catalog 28 14 510)
-<text x="580" y="85" font-family="DejaVu Sans Mono" font-size="23" fill="#12666a" letter-spacing="2">IA MCP  /  GUIDANCE LOOKUP</text>
-<text x="578" y="164" font-size="53" font-weight="bold" letter-spacing="-2">Load tools on demand</text>
-<g font-size="29" font-weight="bold">
-<text x="580" y="250">Full catalog</text><text x="1514" y="250" text-anchor="end">311,077</text>
-<text x="580" y="355">Progressive discovery</text><text x="1514" y="355" text-anchor="end">72,582</text>
-</g>
-<rect x="580" y="271" width="934" height="27" fill="#315169"/>
-<rect x="580" y="376" width="934" height="27" fill="#dce5ef"/>
-<rect x="580" y="376" width="218" height="27" fill="#008889"/>
-<g font-size="24" fill="#344e66">
-<text x="580" y="468">Estimated context tokens for the same search and section read.</text>
-<text x="580" y="505">Median of five fresh sessions per profile. No model calls.</text>
-</g>
-</svg>
-SVG
-for figure in workflow discovery; do
-  rsvg-convert "$work/$figure.svg" -o "../$figure.png"
-done
+finish workflow
 
 cat > "$work/installation.svg" <<SVG
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="510" font-family="Inter" fill="#112b43">
-<linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f6f8fc"/><stop offset="1" stop-color="#eaedf4"/></linearGradient>
-<rect width="100%" height="100%" fill="url(#paper)"/>
-$(scene_image pair 32 -8 548)
-<text x="623" y="86" font-family="DejaVu Sans Mono" font-size="24" fill="#12666a" letter-spacing="3">SOURCE INSTALL  /  IA + REA</text>
-<text x="619" y="166" font-size="53" font-weight="bold" letter-spacing="-2">One command builds both tools</text>
-<path stroke="#c2cfdc" stroke-width="2" d="M623 208h895"/>
-<g font-size="30">
-<circle cx="635" cy="266" r="11" fill="#008889"/>
-<text x="670" y="277" font-weight="bold">REA</text><text x="785" y="277">Studies reference software and exports evidence.</text>
-<circle cx="635" cy="336" r="11" fill="#ef7228"/>
-<text x="670" y="347" font-weight="bold">IA</text><text x="785" y="347">Tracks design decisions, builds and checks.</text>
+$(paper 1600 530)
+$(model pair 20 0 530)
+<text x="615" y="78" class="mono" fill="#12666a">LOCAL INSTALLATION</text>
+<text x="612" y="157" class="title">One CLI, three MCP sessions</text>
+<g stroke="#bfced9" stroke-width="2"><path d="M615 202h924 M615 292h924 M615 382h924"/></g>
+<g font-family="DejaVu Sans Mono" font-size="30" font-weight="bold" fill="#0b6365">
+<text x="615" y="260">ia mcp</text>
+<text x="615" y="350">ia research mcp</text>
+<text x="615" y="440">ia sculta mcp</text>
 </g>
-<text x="623" y="438" font-size="28" fill="#344e66">Both MCP servers connect to Codex and Claude Code.</text>
+<g class="body">
+<text x="967" y="260">Plan, build and verify software.</text>
+<text x="967" y="350">Inspect references and export evidence.</text>
+<text x="967" y="440">Model, check and export geometry.</text>
+</g>
 </svg>
 SVG
-rsvg-convert "$work/installation.svg" -o ../installation.png
+finish installation
+
+cat > "$work/discovery.svg" <<SVG
+$(paper 1600 540)
+$(model catalog 10 0 540)
+<text x="604" y="73" class="mono" fill="#12666a">MCP DISCOVERY</text>
+<text x="601" y="150" class="title">Tools visible at startup</text>
+<g font-size="27" fill="#3e596d"><text x="604" y="221">Server</text><text x="1110" y="221" text-anchor="end">Full catalog</text><text x="1510" y="221" text-anchor="end">On demand</text></g>
+<path d="M604 242h906 M604 333h906 M604 424h906" stroke="#bfced9" stroke-width="2"/>
+<g font-size="34" font-weight="bold">
+<text x="604" y="301">IA</text><text x="604" y="392">REA</text>
+<g text-anchor="end"><text x="1110" y="301">47</text><text x="1110" y="392">303</text>
+<g fill="#067175"><text x="1510" y="301">6</text><text x="1510" y="392">5</text></g></g>
+</g>
+<text x="604" y="486" font-size="26" fill="#345067">Call discover_tools, then refresh the catalog to use the tools.</text>
+</svg>
+SVG
+finish discovery

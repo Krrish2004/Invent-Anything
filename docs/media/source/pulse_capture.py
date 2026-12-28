@@ -4,6 +4,8 @@ import json
 import os
 import re
 import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from textwrap import dedent
 
 
@@ -91,7 +93,9 @@ def write_source(path, source):
     path.write_text(dedent(source).lstrip(), encoding="utf-8")
 
 
-def capture(work, ia_entry, rea_entry):
+def capture(work, ia_entry):
+    if not __debug__:
+        raise SystemExit("Run Python without -O to check the Pulse results.")
     workspace = work / "pulse"
     home = work / "home"
     workspace.mkdir()
@@ -148,7 +152,8 @@ def capture(work, ia_entry, rea_entry):
     bundle = workspace / "reference.json"
     run(
         "node",
-        rea_entry,
+        ia_entry,
+        "research",
         "analyze-javascript-application",
         "../reference",
         "--detail",
@@ -289,3 +294,15 @@ def capture(work, ia_entry, rea_entry):
         "invalid_output": invalid.stderr.strip(),
         "version": version,
     }
+
+
+if __name__ == "__main__":
+    launcher = Path(__file__).resolve().parents[3] / "scripts" / "ia.mjs"
+    with TemporaryDirectory(prefix="ia-pulse-") as directory:
+        result = capture(Path(directory), launcher)
+        print(f"IA {result['version']} · {result['operation']}")
+        print(f"Evidence {result['evidence_id']}")
+        print(f"{len(result['builds'])} builds · {result['passing']} tests passed")
+        print(f"Ledger verified: {result['verified']['verification']['ok']}")
+        print(result["output"])
+        print(result["invalid_output"])

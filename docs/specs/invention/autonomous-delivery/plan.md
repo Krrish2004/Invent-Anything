@@ -28,7 +28,7 @@ Keep these records in the target project's docs. Names may follow that project's
 
 ## Related audits
 
-See the [IA and REA comparison](../../../audits/2026-12-27-rea-comparison/README.md) for the measured feature inventory and candidate improvements. The comparison preserves the boundary between IA engineering operations, REA analysis and coding-host judgment.
+See the [IA and REA comparison](https://github.com/Krrish2004/Invent-Anything/blob/main/docs/audits/2026-12-27-rea-comparison/README.md) for the measured feature inventory and candidate improvements. The comparison preserves the boundary between IA engineering operations, REA analysis and coding-host judgment.
 
 ## Integration order
 

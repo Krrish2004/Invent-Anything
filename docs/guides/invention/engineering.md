@@ -1,6 +1,12 @@
 # Using IA from a coding session
 
-Start with the same objective and workspace after every interruption. Run `ia doctor --check-mcp --json` to diagnose the installation, then check `ia capabilities` and `ia providers`. See [installation](../../installation.md) for setup, update and uninstall. Use [MCP discovery](mcp-discovery.md) to limit the visible catalog. [Project operations](project-operations.md) explains how to resume work and trace each requirement to evidence.
+Connect your coding client to `ia mcp` for architecture, builds and verification, and to `ia research mcp` for reference analysis and evidence export. Check both servers with `ia doctor --check-mcp --json`. Use `ia capabilities --json` to find client setup routes and `ia providers --json` to inspect locally discoverable executables. [Installation](../../installation.md) · [MCP discovery](mcp-discovery.md)
+
+For a managed installation, preview client changes with `ia setup --json`, a release change with `ia update --json` or removal with `ia uninstall --json`. Review the affected clients and paths before adding `--apply`. [Update and rollback](../../installation.md)
+
+## Choose a workflow
+
+Run `ia guided-workflows --json` or call `guided_workflows` in the engineering session. Start an architecture-first project for a new goal, paper or specification. When resuming, use the original objective and the same absolute workspace. Read the current revision, phase and next action with `get_project_context` before making changes. [Guided workflows](invent-anything.md#guided-workflows) · [Resume and review project records](project-operations.md#navigate-and-resume)
 
 ## Find an installed instruction
 
@@ -9,7 +15,7 @@ ia guidance --query "architecture" --limit 3 --json
 ia guidance --action read --locator "$LOCATOR" --json
 ```
 
-Use the locator returned by the first command. The MCP equivalents are `search_guidance` and `read_guidance_section`. Pass the returned `next_cursor` as `--cursor` with the same request for another page. If a guide changes, search again. These commands search the installed guidance. The coding host finds relevant reference software and asks the user for required material it cannot obtain.
+Use the returned locator to read the full section. The MCP equivalents are `search_guidance` and `read_guidance_section`. For another page, repeat the search with the returned `next_cursor` as `--cursor`. Search again if the guidance revision changes. For a module's reference research, use the approved source in the REA session and attach the exported evidence to the IA project. [Research a module](embedded-research.md#research-a-module)
 
 ## Inspect or change defaults
 

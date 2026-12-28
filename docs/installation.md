@@ -1,6 +1,6 @@
 # Install Invent Anything
 
-Use one command to build IA and its required dependency [REA](https://github.com/morluto/rea) on your computer. Both run as local MCP servers. You do not need a separate REA installation.
+Use the source installer to build IA and its bundled REA 7.1.0 research runtime in one operation. Codex and Claude Code can connect to both local MCP servers. IA also includes the Sculta-Pipe CLI and MCP server for geometry. [REA and Sculta guide](guides/invention/embedded-research.md)
 
 ## Before you start
 
@@ -15,6 +15,14 @@ Use your regular account. Install Git and Node.js with npm, then check that `git
 
 ## Run the installer
 
+From an IA 1.2.0 candidate checkout, install that revision with one command on Linux, macOS, Windows or WSL.
+
+```sh
+node scripts/install-source.mjs --local
+```
+
+The remote bootstrap below installs the current GitHub `main`. Use the checkout command to test a local candidate.
+
 **Linux, macOS or WSL**
 
 ```sh
@@ -27,13 +35,13 @@ curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/ins
 curl.exe -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
 ```
 
-![Two local source builds connect IA and REA to the same coding host.](media/installation.png)
+![One CLI starts separate MCP sessions for engineering, reference research and geometry.](media/installation.png)
 
-The [bootstrap](../install.cjs) checks out IA main in a temporary directory. The [source installer](../scripts/install-source.mjs) stages IA and its embedded [research source](../research/README.md) from the same checkout. It uses each lockfile, builds both runtimes locally and verifies both MCP servers before activation. Repeating a remote install reuses a matching active release and runs the checks again. Existing unrelated launchers or conflicting host entries stop activation.
+The bootstrap checks out IA main in a temporary directory. The source installer stages IA and its embedded research source from the same checkout. It uses each lockfile, builds both Node.js runtimes locally and checks both MCP servers before activation. Repeating a remote install reuses a matching active release and reruns the checks. Existing unrelated launchers or conflicting host entries stop activation. [Bootstrap](../install.cjs) · [Source installer](../scripts/install-source.mjs)
 
 On Windows the installer uses GNU MinGW-w64 to compile the native modules for both projects. If a suitable toolchain is missing, it fetches a [pinned portable WinLibs archive](https://github.com/brechtsanders/winlibs_mingw/releases/tag/16.2.0posix-23.1.3-14.0.0-ucrt-r3) of about 276 MB. It verifies the archive and the Node.js headers from nodejs.org with SHA-256 before extraction. The temporary compiler stays off the system PATH and is removed after compilation. Use a local drive that supports directory junctions.
 
-The setup includes both commands, host configuration and skills.
+The source installation adds the `ia` and `rea` commands, client configuration and skills for the selected hosts. Sculta-Pipe runs through `ia sculta`.
 
 ### Preview or customize
 
@@ -45,7 +53,7 @@ node install.cjs --dry-run
 node install.cjs --hosts codex
 ```
 
-From a source checkout run `node scripts/install-source.mjs --local`. The existing `bash install.sh --local` command also works on Unix.
+On Unix, `bash install.sh --local` also installs from the source checkout.
 
 | Source installer option                             | Effect                                                              |
 | --------------------------------------------------- | ------------------------------------------------------------------- |
@@ -72,9 +80,11 @@ ia setup --clients vscode --json
 
 `ia setup --interactive` prints the selected plan and waits for a line of input. Type `yes` to apply it. Press Enter, type `no`, or close stdin to decline. If the active release or planned client edits change while setup waits, preview again. The default previews without reading stdin, while `--apply` applies without prompting.
 
-`ia setup` defaults to detecting clients through local settings paths. Its JSON output includes selected clients, planned config or skill changes, and separate command/argument arrays for both MCP services. The client inventory distinguishes automatic registration from manual setup; unknown detection is represented by `null`.
+`ia setup` defaults to detecting clients through local settings paths. Its JSON output includes selected clients, planned config or skill changes, and separate command and argument arrays for IA and REA. The client inventory identifies automatic and manual registration routes and returns `null` when detection is unknown.
 
 Automatic registration covers Codex, Claude Code, Cursor, CodeBuddy, Gemini CLI, Windsurf, Antigravity, WorkBuddy and Factory Droid. It adds both local stdio servers and links each skill where the route has a skill directory. For a manual route, use the command and arguments from the setup plan in the client's MCP settings. Import the skills where the client supports them. Cursor can also use the IA plugin.
+
+To add Sculta-Pipe, register `ia` with arguments `sculta mcp` as a separate stdio server. See the modeling recipe for workspace and journal arguments. [Sculta-Pipe modeling recipe](guides/invention/embedded-research.md#sculta-pipe-modeling-recipe)
 
 Custom locations use the supported client environment variables. Codex reads `CODEX_HOME` for its config and links skills under `~/.agents/skills`. Claude Code uses `CLAUDE_CONFIG_DIR` for its config and skills when set. The Gemini and Factory paths support `GEMINI_CLI_HOME` and `FACTORY_HOME_OVERRIDE`. Use the same environment when previewing, applying and removing client entries.
 
@@ -88,11 +98,12 @@ If a build fails, check the first failing Git, npm or compiler message and retry
 ia doctor --json
 ia doctor --check-mcp --workspace /absolute/project/path --json
 ia providers --json
+ia sculta --version
 ```
 
 `ia doctor` reports the active source release or npm/checkout location, owned launchers, detected clients, prerequisite executables and registry readability. A workspace check reads `.ia/config.json` and looks up configured runner, planner, builder and reviewer commands without invoking them. `ia providers` discovers REA and other optional executables. Executable discovery leaves version, provider authentication and target-specific behavior unverified.
 
-With `--check-mcp`, doctor launches the IA and REA stdio checks and reports both results. Run `ia mcp doctor --json` or `rea mcp doctor --json` for individual checks. Restart your terminal and configured clients after installation, then verify both servers appear in the client.
+With `--check-mcp`, doctor launches the IA and REA stdio checks and reports both results. Run `ia mcp doctor --json` or `ia research mcp doctor --json` for individual checks. Restart your terminal and configured clients after installation, then verify both servers appear in the client.
 
 ## Update, roll back or uninstall
 
@@ -114,7 +125,24 @@ Uninstall previews or removes the managed current link, owned launchers and matc
 
 ## Use an npm archive
 
-Install a qualified archive with `npm install --global /path/to/ia-agents.tgz`. Allow the IA postinstall script to install the embedded research runtime's locked production dependencies. With lifecycle scripts disabled, run `npm run postinstall` in the installed IA package before starting research. A populated npm cache supports offline installation. Check `ia research mcp doctor --json` and `ia sculta --version`. Persistent global client registration requires a global package.
+Use a trusted archive and verify its checksum against the release manifest. With npm 11.16.0, allow IA to install its embedded research dependencies.
+
+```sh
+npm install --global --allow-scripts=ia-agents /path/to/ia-agents-1.2.0.tgz
+ia --version
+ia doctor --check-mcp --json
+ia sculta --version
+```
+
+If npm skips lifecycle scripts, run `npm run postinstall` inside the installed IA package and repeat the health checks. Offline installation requires cached dependencies. Persistent client registration requires a global installation.
+
+To upgrade an existing global installation, review the preview before applying it.
+
+```sh
+ia update --archive /path/to/ia-agents-1.2.0.tgz --json
+ia update --archive /path/to/ia-agents-1.2.0.tgz --apply --json
+ia doctor --check-mcp --json
+```
 
 The package in this checkout is private. Use an available archive or a source install. For global npm installations from a registry with an available release, `ia update --version VERSION [--apply]` delegates to npm with the exact requested version. Use `ia update --archive /path/to/ia-agents.tgz [--apply]` to install a local update or restore a previous archive. IA inspects the archive manifest before installation and checks the updated MCP server reports the requested version. Global npm uninstall delegates removal of IA to npm and retains separately managed REA. Client setup, update and uninstall require no new system-wide prerequisites beyond the selected route.
 

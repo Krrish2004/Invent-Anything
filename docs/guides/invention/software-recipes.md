@@ -1,6 +1,6 @@
 # Verified software recipes
 
-Use `ia guidance --query "software recipe"` or MCP `search_guidance` to find these sections. Substitute the project's absolute path for `/work/counter`. Each JSON block is a request for `evaluate_requirement_coverage`. The CLI accepts the same request in a file. The [boundary test](../../../tests/boundary/cli/softwareRecipes.test.ts) runs both blocks through the CLI and MCP.
+Use `ia guidance --query "software recipe"` or MCP `search_guidance` to find these sections. Substitute the project's absolute path for `/work/counter`. Each JSON block is a request for `evaluate_requirement_coverage`. The CLI accepts the same request in a file. The [boundary test](https://github.com/Krrish2004/Invent-Anything/blob/main/tests/boundary/cli/softwareRecipes.test.ts) runs both blocks through the CLI and MCP.
 
 ## Software recipe for acceptance coverage
 

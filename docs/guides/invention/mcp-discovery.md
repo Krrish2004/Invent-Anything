@@ -4,7 +4,7 @@ IA advertises its complete tool catalog by default. A client can keep using that
 
 ## Progressive tool discovery
 
-![Estimated context for a guidance lookup with the full and progressive tool catalogs](../../media/discovery.png)
+![IA starts with 47 tools in full mode and 6 in progressive mode. REA starts with 303 or 5.](../../media/discovery.png)
 
 The [benchmark](../../development/engineering-status.md#guidance-lookup-benchmark) includes the cost of activating a tool and refreshing the catalog. Use the full profile if the client caches its initial tool list for the whole session.
 

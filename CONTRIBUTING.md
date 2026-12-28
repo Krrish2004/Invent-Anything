@@ -1,6 +1,6 @@
 # Contributing to Invent Anything
 
-IA provides shared CLI and MCP workflows for architecture, builds, tooling and verification. The coding harness interprets requirements, evaluates the evidence and decides whether the delivery meets the goal. Changes to that workflow should follow the [product contract](docs/specs/invention/autonomous-delivery/spec.md). Discuss changes to execution, mutation or other side effects with the maintainer before substantial integration work.
+Follow AD-01 through AD-08 when changing IA’s engineering workflow. Read the [product contract](docs/specs/invention/autonomous-delivery/spec.md), [implementation map](docs/specs/invention/autonomous-delivery/plan.md) and [verification checklist](docs/specs/invention/autonomous-delivery/tasks.md). Discuss changes to execution, mutation or other side effects with the maintainer before substantial integration work.
 
 ## Development
 
@@ -12,9 +12,9 @@ npm run check:fast
 npm test
 ```
 
-`npm test` builds the runtime and runs the test suite. Run `node scripts/ia.mjs --help` to exercise the built checkout's CLI. Check the affected CLI and MCP contracts for changes to shared workflows. Prefer public entry points for regressions. Record fixture checks and checks against real providers, toolchains or emulators with their respective coverage.
+`npm test` builds the runtime and runs the IA tests. Use `node scripts/ia.mjs --help` to inspect the built CLI and `node scripts/ia.mjs research mcp doctor --json` to check embedded REA startup. For changes to shared workflows, test the affected CLI and MCP contracts through their public entry points. Report the platform, commands, observed results and scope of each fixture or live-provider check.
 
-Put current user instructions in [the guides](docs/README.md). Run `npm run test:local -- tests/conformance` after changing workflow guidance or examples. The versioned specifications record design and historical acceptance scope. Keep local `.ia/` state, generated artifacts and credentials out of this repository.
+Put current user instructions in [the guides](docs/README.md). Run `npm run docs:check` after editing documentation and `npm run test:local -- tests/conformance` after changing workflow guidance or examples. Keep local `.ia/` state, generated artifacts and credentials out of Git.
 
 For candidate metadata, archive checks and the local documentation site, see [local release qualification](docs/development/release.md).
 

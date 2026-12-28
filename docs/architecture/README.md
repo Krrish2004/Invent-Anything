@@ -2,7 +2,15 @@
 
 Read the [product contract](../specs/invention/autonomous-delivery/spec.md) and [open verification work](../specs/invention/autonomous-delivery/tasks.md) before changing this workflow.
 
-A coding host such as Codex or Claude Code owns the reasoning loop. IA owns the goal, design tree, decisions, build records and verification. Its embedded REA server examines authorized references and exports evidence. Both runtimes ship from the same source tree with separate dependency lockfiles and MCP sessions. The host carries findings between them. Tool Creator opens a dedicated research session when requested. The optional Sculta session owns its model, checkpoints and journal.
+A coding host such as Codex or Claude Code reads the original input, chooses references, and judges the result against the acceptance criteria. IA coordinates engineering, and bundled REA analyzes references. Both run on Node.js with their own lockfiles and MCP sessions. Sculta-Pipe can run alongside them in its own session. It uses a geometry engine compiled from Rust to WebAssembly.
+
+| Local server      | State and outputs                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `ia mcp`          | Goal, design tree, decisions, file claims, build records, requirement and acceptance evidence |
+| `ia research mcp` | Reference analysis sessions and exported evidence bundles                                     |
+| `ia sculta mcp`   | Geometry model and checkpoints in session, with an optional JSONL journal on disk             |
+
+The host carries exported evidence and citations from REA into IA. A Tool Creator request with an approved live reference opens a dedicated REA session. IA registers accepted tools on its engineering server. [Runtime commands and examples](../guides/invention/embedded-research.md)
 
 ## From a goal to a testable system
 
@@ -12,10 +20,11 @@ Each return to the design should answer a specific question. For example, if Pul
 
 1. Read the goal, paper or SRS as data. Preserve the original location, version, section or page and the difference between a requirement and an example. Identify acceptance tests, constraints, exclusions and unresolved assumptions. Write an initial architecture in the project's docs before coding. Include boundaries, inputs, outputs, integration and the mapping from requirements to modules. Keep large inputs in their source documents and use the root goal as a concise index.
 2. Start an IA workspace with `architecture_first: true`. Record the root's responsibilities, how the parts interact and where these requirements came from. Split by responsibility. Each split owns its integration contract. For each resulting module, ask which existing implementation performs this behavior, even as a small feature of a larger system.
-3. Inspect relevant local source, artifacts and feature-level analogues with REA. Record what was actually examined, observed mechanisms, inferred choices, differences, limitations, and how to implement and test this module. Cite the evidence IDs and exported bundle through `record_invention_knowledge`. Bundle membership establishes provenance, not correctness or permission to reuse code.
+3. Inspect relevant local source, artifacts and feature-level analogues with REA. Record what was actually examined, observed mechanisms, inferred choices, differences, limitations, and how to implement and test this module. Cite the evidence IDs and exported bundle through `record_invention_knowledge`. IA checks membership in the bundle. The host checks that the findings support the decision and that use of the reference is authorized.
 4. When evidence does not explain a behavior, document the gap. Split that module into smaller problems, specify their interaction, and repeat step 3 for **each** child. A failed search cannot establish historical novelty. Stop decomposition at a grounded buildable unit or a cited fact. If no further useful split or experiment is possible, record a blocker with a falsifiable question. Respect tree limits, resource budgets, permissions and cancellation.
 5. Inspect the architecture after each decision. Save the generated Markdown in project docs at each checkpoint, retaining the ledger revision. The ledger owns the design. Keep any human-authored rationale separate from the generated snapshot. Reopen stale decisions when dependencies or evidence change.
-6. Only when the whole design is ready, implement leaves in dependency order with tests first. Integrate upwards, test interactions and run the original acceptance checks. Revisit the smallest failing design and its dependents on a mismatch. Verify files and event replay before reporting completion. Distinguish passed tests, simulated integrations, missing coverage and remaining uncertainty.
+6. Once the design is ready, review every module's tool needs. Reuse suitable tools and send unmet requirements through Tool Creator. Qualify each tool against its reference and resource limits, then resume the parent project.
+7. Implement leaves in dependency order with tests first. Test interactions through their integration contracts and run the original acceptance checks. Revisit the smallest failing design and its dependents on a mismatch. Verify files and event replay before reporting completion. Report passed checks, simulated integrations, and open acceptance work.
 
 ## Boundaries and invariants
 
@@ -41,7 +50,7 @@ For a buildable node, record `how_it_works` and at least one observed or derived
 
 ## Tool Creator
 
-REA is a required research dependency, provided by the host's REA MCP server. IA consumes its exported evidence locally. The same IA server exposes `tool_creator` and each approved tool under a distinct `ia_<id>` name. A fresh IA connection reloads the local registry. No per-tool MCP processes or separate registrations are required.
+REA is the required research dependency. The host connects to the bundled REA MCP server and supplies its exported evidence to IA. The engineering server exposes `tool_creator` and each approved tool under a distinct `ia_<id>` name. A fresh IA connection reloads the local registry.
 
 Before building the product, identify operations that consume substantial resources, depend on human UI steps, or require repeated agent calls. For each, define the smallest machine-readable operation, representative inputs, expected outputs, error behavior and a baseline. Compare equivalent completed work. Record cold and warm elapsed time, CPU, peak process-family memory and agent tokens when measured. Do not claim savings from language choice, binary size or elapsed time alone.
 

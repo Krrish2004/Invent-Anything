@@ -1,44 +1,35 @@
 # Invent Anything documentation
 
-The [IA 1.1.0 release](development/engineering-status.md) includes 47 built-in IA tools, nine prompts and seven resource templates.
+IA helps a coding agent turn a goal, paper or specification into tested software. It keeps design decisions, research citations and test results in the project workspace. You can resume from the last recorded state and see which decisions still need evidence.
 
-## Start here
+[![The IA workflow from design through verification, with failed checks returning to the affected design.](media/workflow.png)](media/workflow.png)
 
-- [Build IA and REA locally with one command](installation.md)
-- [Work through architecture, REA research, tooling and delivery](architecture/README.md)
-- [Use the IA CLI and MCP tools](guides/invention/invent-anything.md)
+## Get started
 
-Your coding harness interprets the original goal, paper or requirements and decides when the delivered product meets them. IA provides the engineering workflow, ledger, tool provisioning and verification. The harness uses REA MCP for research evidence.
+1. [Install IA](installation.md) and check the engineering and research servers.
+2. [Run Pulse](guides/invention/pulse.md) to follow a small CLI from reference analysis to its first passing tests.
+3. [Choose a guided workflow](guides/invention/invent-anything.md) for your own project, or [work from the terminal](guides/invention/invent-anything-from-a-name.md).
 
-- [Choose a guided workflow](guides/invention/invent-anything.md#guided-workflows)
-- [Browse all 47 built-in tools and their limits](guides/invention/tool-inventory.md)
-- [Use guidance, settings, CSV and saved results](guides/invention/engineering.md)
-- [Configure MCP discovery and project resources](guides/invention/mcp-discovery.md)
-- [Carry project records between sessions](guides/invention/project-operations.md)
-- [Run verified coverage and handoff recipes](guides/invention/software-recipes.md)
-- [Use embedded research and Sculta-Pipe](guides/invention/embedded-research.md)
+## Find the right interface
 
-## Guides
+| I want to…                                               | Start here                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Plan modules, interfaces and acceptance tests            | [Architecture and research loop](architecture/README.md)                                                                        |
+| Find the right tool or load a smaller catalog            | [Engineering inventory](guides/invention/tool-inventory.md) · [MCP discovery](guides/invention/mcp-discovery.md)                |
+| Study a reference or model a part                        | [Embedded REA and Sculta-Pipe](guides/invention/embedded-research.md)                                                           |
+| Create and benchmark a missing operation                 | [Tool Creator](guides/invention/tool-creator.md)                                                                                |
+| Inspect settings, search guidance or retain a CLI result | [Coding sessions](guides/invention/engineering.md)                                                                              |
+| Continue after an interruption or compare revisions      | [Project records](guides/invention/project-operations.md)                                                                       |
+| Adopt a codebase or reuse a dependency                   | [Project growth](guides/invention/invent-anything-growth.md) · [Reuse and prior art](guides/invention/invent-anything-reuse.md) |
+| Build a systems project                                  | [Systems guide](guides/invention/invent-anything-systems.md)                                                                    |
+| Review acceptance coverage or produce JUnit reports      | [Software recipes](guides/invention/software-recipes.md) · [CI verification](guides/invention/invent-anything-ci.md)            |
 
-- [Run planning and building from the terminal](guides/invention/invent-anything-from-a-name.md)
-- [Provision standalone tools with Tool Creator](guides/invention/tool-creator.md)
-- [Adopt and grow an existing project](guides/invention/invent-anything-growth.md)
-- [Reuse existing software and prior art](guides/invention/invent-anything-reuse.md)
-- [Work with systems projects](guides/invention/invent-anything-systems.md)
-- [Verify an invention and export JUnit results](guides/invention/invent-anything-ci.md)
+## Release and development
 
-## Product direction
+The [1.2.0 candidate](development/engineering-status.md) packages IA, REA 7.1.0 and the Sculta-Pipe launcher. See the [capability audit](development/capabilities.md) for tested behavior and platform limits. Maintainers can follow [release qualification](development/release.md) to reproduce the checks and figures.
 
-- [Engineering implementation and verification](development/engineering-status.md)
-- [22-capability audit and software acceptance checks](development/capabilities.md)
+The [product contract](specs/invention/autonomous-delivery/spec.md), [implementation map](specs/invention/autonomous-delivery/plan.md) and [verification checklist](specs/invention/autonomous-delivery/tasks.md) define what counts as a completed delivery.
 
-- [Current product contract](specs/invention/autonomous-delivery/spec.md)
-- [Implementation map](specs/invention/autonomous-delivery/plan.md)
-- [Verified scope and open work](specs/invention/autonomous-delivery/tasks.md)
-- [IA and REA comparison, full inventories and proposed work](audits/2026-12-27-rea-comparison/README.md)
+## Historical reference
 
-## Specifications
-
-The [original specification](specs/invention/invent-anything/spec.md) describes the three-step method. The [v23 specification](specs/invention/invent-anything-v23/spec.md) describes optional planner panels, leaf reviews, hardening and completeness checks. Its [tasks and integration notes](specs/invention/invent-anything-v23/tasks.md) record the earlier qualification in REA. Release qualification of this standalone distribution is separate.
-
-The versioned specifications preserve the REA command names and paths used at the time. Use the guides above for current commands.
+The [original specification](specs/invention/invent-anything/spec.md) and [v23 design](specs/invention/invent-anything-v23/spec.md) describe earlier versions. The [December 2026 comparison](https://github.com/Krrish2004/Invent-Anything/blob/main/docs/audits/2026-12-27-rea-comparison/README.md) captures the catalogs before integration.

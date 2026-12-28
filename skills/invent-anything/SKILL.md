@@ -2,7 +2,7 @@
 name: invent-anything
 description: Use the standalone Invent Anything (IA) CLI or MCP server to plan, build, grow, and verify a software project in testable pieces. Use for a named invention, adopting an existing workspace, coordinating independent builds, or resuming an IA ledger.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Invent Anything

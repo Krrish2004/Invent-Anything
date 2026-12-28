@@ -1,0 +1,79 @@
+/* Match the Sculta technical drawings throughout the reference site. */
+:root, [data-bs-theme="light"] {
+  --bs-body-color: #233f52;
+  --bs-body-font-family: Inter, system-ui, sans-serif;
+  --bs-body-line-height: 1.68;
+  --bs-link-color-rgb: 4, 103, 110;
+  --bs-link-hover-color-rgb: 152, 65, 20;
+  --bs-border-color: #d6e1e9;
+}
+body::before { background: none; }
+.navbar.bg-primary {
+  background: #10293e !important;
+  border-bottom: 3px solid #12a3a0;
+  --bs-navbar-color: #dce9f1;
+  --bs-navbar-hover-color: #fff;
+}
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.navbar-brand::before {
+  display: inline-block;
+  content: "";
+  width: .65em;
+  height: .85em;
+  border-inline: .24em solid #ff8747;
+  transform: skew(-25deg);
+  margin-right: .55em;
+  vertical-align: -.04em;
+}
+.navbar .nav-link { font-size: .92rem; }
+.navbar .navbar-nav { align-items: baseline; }
+@media (min-width: 992px) {
+  .navbar .navbar-nav { flex-wrap: nowrap; white-space: nowrap; }
+  .navbar .nav-item:has(a[rel="next"], a[rel="prev"]) { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1199px) {
+  .navbar .nav-item:has(.fa-github) { display: none; }
+}
+@media (max-width: 767px) {
+  .bs-sidebar .navbar-toggler::before { content: "On this page  "; font-size: .92rem; }
+}
+body > .container { margin-top: 2.2rem; }
+[role="main"] { min-width: 0; overflow-wrap: anywhere; }
+[role="main"] h1, [role="main"] h2, [role="main"] h3 {
+  color: #10293e;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.19;
+}
+[role="main"] h1 { font-size: clamp(2rem, 3.4vw, 3.15rem); margin-bottom: 1rem; }
+[role="main"] h2 { font-size: 1.72rem; margin: 2.2rem 0 1rem; }
+[role="main"] h3 { font-size: 1.28rem; margin: 1.7rem 0 .8rem; }
+[role="main"] h1 + p { font-size: 1.12rem; color: #405d70; }
+[role="main"] img {
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  margin: 1.5rem auto;
+}
+[role="main"] a { text-underline-offset: .17em; }
+[role="main"] pre { border-radius: 7px; background: #10293e; padding: 1rem; }
+[role="main"] pre code { color: #e1f7f6; background: none; font-size: .875rem; }
+[role="main"] :not(pre) > code { color: #085b64; background: #eef7f7; border: none; }
+[role="main"] table { font-size: .94rem; }
+[role="main"] th { color: #16354c; background-color: #edf3f7; }
+[role="main"] td, [role="main"] th { padding: .7rem .85rem; }
+.bs-sidebar .nav-link { color: #35526a; line-height: 1.4; }
+.bs-sidebar .nav-link.active { color: #05666b; border-right-color: #0e888a; }
+@media (max-width: 1199px) {
+  .navbar .nav-link { font-size: .83rem; padding-inline: .34rem; }
+}
+@media (max-width: 767px) {
+  body > .container { margin-top: 1.2rem; padding-inline: 1.15rem; }
+  [role="main"] table { display: block; overflow-x: auto; overflow-wrap: normal; }
+  [role="main"] td { min-width: 8.5rem; }
+  [role="main"] th { white-space: nowrap; }
+}
