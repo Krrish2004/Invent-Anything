@@ -2,6 +2,7 @@ node_modules/
 dist/
 .cache/
 coverage/
+!/native/coverage/
 .ia/
 .env
 .env.*

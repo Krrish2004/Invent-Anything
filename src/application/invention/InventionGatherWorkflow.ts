@@ -7,7 +7,7 @@ import { findNode } from "../../domain/invention/inventionModel.js";
 import { projectInvention } from "../../domain/invention/inventionProjection.js";
 import type { InventionResult } from "../../domain/invention/inventionResults.js";
 import { err, ok, type Result } from "../../domain/result.js";
-import { readImmutableEvidenceBundle } from "../EvidenceBundleFiles.js";
+import { readResearchEvidence } from "../ResearchEvidence.js";
 import {
   GATHER_OPERATION as OPERATION,
   gatherFromEvidence,
@@ -107,7 +107,7 @@ export const gatherInWorkspace = async (
   context: InventionServiceContext,
   request: Request,
   signal?: AbortSignal,
-  readBundle: InventionBundleReader = readImmutableEvidenceBundle,
+  readBundle: InventionBundleReader = readResearchEvidence,
 ): Outcome => {
   const { workspace, node_id } = request;
   const ledger = await loadInventionLedger(context.store, workspace, OPERATION);

@@ -4,7 +4,7 @@ This is the current product direction for Invent Anything (IA). It governs chang
 
 ## Mission
 
-Given a goal, research paper or software requirements specification (SRS), a coding host such as Claude Code or Codex should use IA MCP and **REA MCP as a required research dependency** to deliver a working, tested project with minimal human intervention. The user supplies the objective, available sources, permissions and resource limits. The host owns reasoning and continued execution. IA maintains engineering state, tool provisioning and verification. REA studies how relevant implementations work and supplies evidence. Each product has its own repository and MCP server. IA's generated tools join the existing IA server.
+Given a goal, research paper or software requirements specification (SRS), a coding host such as Claude Code or Codex should use IA MCP and **the embedded REA MCP research server** to deliver a working, tested project with minimal human intervention. The user supplies the objective, available sources, permissions and resource limits. The host owns reasoning and continued execution. IA maintains engineering state, tool provisioning and verification. REA studies how relevant implementations work and supplies evidence. Both ship in IA's repository and keep separate MCP sessions. IA's generated tools join the existing IA server.
 
 **Finish the architecture, provision the tools, then build the product.** Apply this sequence both to projects developed with IA and to IA itself. Never stop just because a plan was written, tools were published, a demo ran or a partial test suite passed.
 

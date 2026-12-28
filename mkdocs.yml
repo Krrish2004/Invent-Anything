@@ -16,6 +16,8 @@ nav:
       - Tool Creator: guides/invention/tool-creator.md
       - Engineering workflow: guides/invention/engineering.md
       - Project operations: guides/invention/project-operations.md
+      - Software recipes: guides/invention/software-recipes.md
+      - Embedded research and Sculta-Pipe: guides/invention/embedded-research.md
       - MCP tool discovery: guides/invention/mcp-discovery.md
       - Invent from a name: guides/invention/invent-anything-from-a-name.md
       - Reuse: guides/invention/invent-anything-reuse.md
@@ -24,6 +26,7 @@ nav:
       - Product contract: specs/invention/autonomous-delivery/spec.md
       - Local release qualification: development/release.md
       - Engineering status: development/engineering-status.md
+      - Capability audit: development/capabilities.md
 exclude_docs: |
   audits/
 hooks:

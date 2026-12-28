@@ -7,9 +7,15 @@ metadata:
 
 # Invent Anything
 
+Use `ia mcp` for engineering and `ia research mcp` for bundled REA. Both ship with IA. Use `ia research --help` or the reverse-engineer-anything skill for analysis. For geometry use `ia sculta mcp` and look up `Sculta-Pipe` through installed guidance. Keep the same server session for incremental edits, checkpoints and rollback.
+
 IA keeps an auditable plan, build ledger, and test results in the selected
 workspace. Use it when the work needs multiple independently verifiable
 components. Handle small repository edits with the project's ordinary workflow.
+
+## Software review recipes
+
+Search installed guidance for `software recipe` and read the acceptance or handoff section. Use `get_project_context` with `view: "knowledge"` and a literal `query` to check earlier research. Run `evaluate_requirement_coverage` with `review: {"checks":["complete_build","resolved_questions"]}` for handoff. Retain the request and result, inspect every failed step and follow the findings. Reuse `review.replay` as the next review object to detect changed inputs. Check the original acceptance criteria and actual product separately.
 
 ## Choose the entry point
 

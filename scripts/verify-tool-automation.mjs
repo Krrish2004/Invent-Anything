@@ -6,10 +6,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
-if (!process.argv[2])
-  throw new Error(
-    "Pass an absolute path to the built REA scripts/rea.mjs launcher.",
-  );
 const root = await mkdtemp(join(tmpdir(), "ia-automation-"));
 const workspace = join(root, "work");
 const registry = join(root, "installed");
@@ -106,7 +102,9 @@ try {
   const automation = {
     workspace,
     agent: { command: [process.execPath, agent] },
-    rea_command: [process.execPath, resolve(process.argv[2]), "mcp"],
+    ...(process.argv[2] && {
+      rea_command: [process.execPath, resolve(process.argv[2]), "mcp"],
+    }),
     references: refs,
     attempts: 2,
     repeats: 1,

@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import type { AnalysisError } from "../../domain/analysisErrorBase.js";
 import { AnalysisInputError } from "../../domain/analysisErrorCore.js";
-import type { Evidence } from "../../domain/evidence.js";
 import {
+  type DraftRecord,
   draftKnowledgeFromEvidence,
   evidenceDraftStatesNothing,
 } from "../../domain/invention/inventionEvidenceDraft.js";
@@ -99,10 +99,10 @@ const sealTarget = async (
 
 /** The records the request picks by `evidence_ids`, in the order of its list, each once; every record when it picks none. */
 const chosenRecords = (
-  records: readonly Evidence[],
+  records: readonly DraftRecord[],
   ids: readonly string[] | undefined,
   bundlePath: string,
-): Result<readonly Evidence[], AnalysisError> => {
+): Result<readonly DraftRecord[], AnalysisError> => {
   if (ids === undefined) return ok(records);
   const byId = new Map(records.map((record) => [record.evidence_id, record]));
   const absent = [...ids.entries()].find(([, id]) => !byId.has(id));
@@ -146,7 +146,14 @@ export const gatherFromEvidence = async (
   const bundle = await readBundle(path, signal, undefined, GATHER_OPERATION);
   if (!bundle.ok) return bundle;
   const chosen = chosenRecords(
-    bundle.value.records,
+    bundle.value.records.map((record): DraftRecord => {
+      const subject = record.subject;
+      if (subject && "identity" in subject) {
+        const format = subject.identity.format;
+        return { ...record, subject: format ? { format } : null };
+      }
+      return { ...record, subject };
+    }),
     request.evidence_ids,
     path,
   );

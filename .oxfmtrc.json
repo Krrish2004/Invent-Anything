@@ -4,6 +4,7 @@
   "sortImports": false,
   "sortPackageJson": false,
   "ignorePatterns": [
+    "research/**",
     "dist/**",
     "build/**",
     "docs/api/**",

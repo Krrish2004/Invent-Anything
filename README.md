@@ -24,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/ins
 curl.exe -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main/install.cjs | node
 ```
 
-The [installer](install.cjs) fetches IA and a pinned revision of [morluto/rea](https://github.com/morluto/rea), builds both on your machine and checks both MCP servers before switching releases. It adds the `ia` and `rea` commands, registers Codex and Claude Code and links their skills. Windows setup can download a temporary compiler for the native modules.
+The [installer](install.cjs) fetches one IA source tree, builds IA and its [embedded REA research runtime](research/README.md) locally and checks both MCP servers before switching releases. It adds the `ia` and `rea` commands, registers Codex and Claude Code and links their skills. Windows setup can download a temporary compiler for the native modules.
 
 ![IA coordinates design and verification. REA analyzes reference implementations. Both build locally and connect to the coding host.](docs/media/installation.png)
 
@@ -35,7 +35,7 @@ Restart your terminal and coding host. To check both servers, run `ia doctor --c
 
 From the checkout root, run `node scripts/install-source.mjs --local` to build that copy with REA. To install only the commands, add `--hosts none`.
 
-The [published IA 1.1.0 package](https://www.npmjs.com/package/ia-agents/v/1.1.0) predates the new installer. For a separate npm installation, run `npm install -g ia-agents@1.1.0 rea-agents` and [connect the servers manually](#connect-an-mcp-client).
+Use this checkout or its [qualified archive](docs/installation.md#use-an-npm-archive) for the integrated build. Run `ia research --help` for the research CLI and `ia sculta --help` for Sculta-Pipe. [See all 22 capabilities and verification limits](docs/development/capabilities.md).
 
 </details>
 
@@ -102,12 +102,13 @@ For an Internet Archive reference you have permission to acquire, a build from s
 
 ## Connect an MCP client
 
-The source installer configures Claude Code and Codex automatically. If you installed through npm or use another client, add two stdio servers in your client’s MCP settings.
+The source installer configures Claude Code and Codex for engineering and research. Manual clients can use one executable for all three stdio servers. Add Sculta for geometry sessions.
 
-| Server                    | Command | Arguments |
-| ------------------------- | ------- | --------- |
-| Invent Anything           | `ia`    | `mcp`     |
-| Reverse Engineer Anything | `rea`   | `mcp`     |
+| Server                    | Command | Arguments      |
+| ------------------------- | ------- | -------------- |
+| Invent Anything           | `ia`    | `mcp`          |
+| Reverse Engineer Anything | `ia`    | `research mcp` |
+| Sculta-Pipe               | `ia`    | `sculta mcp`   |
 
 Restart your client and confirm both servers are connected. If the client cannot find a command, use its absolute path. See [how to verify both servers](docs/installation.md#diagnose-a-setup).
 

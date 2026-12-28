@@ -1,6 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { InventionLedger } from "../../domain/invention/inventionLedger.js";
+import { projectInvention } from "../../domain/invention/inventionProjection.js";
+import {
+  coverageOf,
+  questionStatus,
+  coverageFindings,
+  coverageRecipe,
+  runCoverageReview,
+} from "../../domain/invention/coverageReview.js";
 import {
   checkpointDraft,
   projectDigest,
@@ -8,7 +16,6 @@ import {
   projectRevision,
   projectWorkspace,
   requirement,
-  type Checkpoint,
   type ProjectRecords,
   type Requirement,
 } from "../../domain/invention/projectRecords.js";
@@ -127,140 +134,180 @@ const checkedRequirement = (
     );
 };
 
-const covers = (
-  check: Checkpoint,
-  row: Requirement,
-  version: number,
-  ledgerRevision: number,
-) =>
-  check.requirement_version === version &&
-  check.ledger_revision === ledgerRevision &&
-  check.requirement_ids.includes(row.id);
-
-export const questionStatus = (
-  question: ProjectRecords["unknowns"][number],
-  revision: number,
-  version?: number,
-) => {
-  if (question.status === "open") return "open";
-  const resolution = question.resolution;
-  if (
-    resolution?.ledger_revision !== revision ||
-    (question.requirement_ids.length > 0 &&
-      resolution.requirement_version !== version)
+const buildMatrixInput = z
+  .strictObject({
+    ...writeFields,
+    requirements: z.array(requirement).min(1).max(2048).optional(),
+    restore: z
+      .strictObject({
+        from_record_revision: projectRevision,
+        mode: z.enum(["preview", "apply"]),
+      })
+      .optional(),
+  })
+  .refine(
+    ({ requirements, restore }) => !!requirements !== !!restore,
+    "Supply either requirements or restore.",
   )
-    return "needs_recheck";
-  return "resolved";
-};
+  .refine(
+    ({ restore, expected_revision, expected_record_revision }) =>
+      !restore ||
+      (expected_revision !== undefined &&
+        expected_record_revision !== undefined),
+    "Restore requires expected_revision and expected_record_revision.",
+  )
+  .meta({
+    if: { required: ["restore"] },
+    // oxlint-disable-next-line unicorn/no-thenable -- JSON Schema conditional keyword
+    then: {
+      required: ["expected_revision", "expected_record_revision"],
+      not: { required: ["requirements"] },
+    },
+    else: { required: ["requirements"] },
+  });
 
-const coverageOf = (
-  records: ProjectRecords,
-  ledger: InventionLedger,
-  row: Requirement,
-  version: number,
+const buildMatrix = async (
+  input: z.output<typeof buildMatrixInput>,
+  signal: AbortSignal,
 ) => {
-  const missing_nodes = row.node_ids.filter(
-    (id) => !Object.hasOwn(ledger.nodes, id),
+  const { restore } = input;
+  const prepare = async ({
+    root,
+    ledger,
+    records,
+  }: {
+    root: string;
+    ledger: InventionLedger;
+    records: ProjectRecords;
+  }) => {
+    const requirements = restore
+      ? matrixVersion(records, restore.from_record_revision)?.rows
+      : input.requirements;
+    if (!requirements?.length)
+      throw new Error("Supply a nonempty requirement matrix.");
+    requireUnique(
+      requirements.map((row) => row.id),
+      "Requirement IDs",
+    );
+    const evidence = attachedEvidenceIds(records);
+    for (const row of requirements) checkedRequirement(row, ledger, evidence);
+    const version = records.record_revision + 1;
+    const result = {
+      requirement_version: version,
+      requirements: requirements.length,
+    };
+    let changes;
+    if (restore) {
+      const current = latestRequirements(records);
+      if (!current || restore.from_record_revision >= current.record_revision)
+        throw new Error("Restore requires an earlier requirement matrix.");
+      const ids = new Set(requirements.flatMap((row) => row.evidence_ids));
+      await requireCurrentEvidence(root, [...ids], records, {
+        signal,
+        grounded: false,
+      });
+      changes = { ...restore, ...compareRows(current.rows, requirements) };
+      if (restore.mode === "preview")
+        return {
+          ...result,
+          requirement_version: current.record_revision,
+          restore: changes,
+        };
+    }
+    records.requirement_versions.push({
+      record_revision: version,
+      ledger_revision: ledger.revision,
+      recorded_at: new Date().toISOString(),
+      rows: requirements,
+    });
+    return changes ? { ...result, restore: changes } : result;
+  };
+  if (restore?.mode !== "preview") return mutateProject(input, signal, prepare);
+  const scope = await selectedProject(input, signal);
+  const record_revision = scope.records.record_revision;
+  checkExpected(
+    record_revision,
+    input.expected_record_revision,
+    "project records",
   );
-  const checks = records.checkpoints.filter((check) =>
-    covers(check, row, version, ledger.revision),
-  );
-  const last = checks.at(-1);
-  const stale = records.checkpoints.some((check) =>
-    check.requirement_ids.includes(row.id),
-  );
-  const open_unknowns = records.unknowns
-    .filter(
-      (unknown) =>
-        unknown.requirement_ids.includes(row.id) &&
-        questionStatus(unknown, ledger.revision, version) !== "resolved",
-    )
-    .map((unknown) => unknown.id);
-  let status: string = "missing_checkpoint";
-  if (row.disposition !== "required") status = row.disposition;
-  else if (missing_nodes.length || row.node_ids.length === 0)
-    status = "missing_links";
-  else if (open_unknowns.length) status = "open_unknowns";
-  else if (last !== undefined)
-    status =
-      last.outcome !== "passed"
-        ? last.outcome
-        : `${last.execution}_pass_recorded`;
-  else if (stale) status = "stale_checkpoint";
   return {
-    ...row,
-    status,
-    missing_nodes,
-    open_unknowns,
-    checkpoints: checks.map((check) => check.id),
+    ...(await prepare(scope)),
+    revision: scope.ledger.revision,
+    record_revision,
   };
 };
+
+async function checkCoverageEvidence(
+  {
+    root,
+    records,
+    ledger,
+    archive,
+  }: Awaited<ReturnType<typeof selectedProject>>,
+  signal: AbortSignal,
+) {
+  const revision = ledger.revision;
+  const matrix = latestRequirements(records);
+  if (!matrix) return;
+  requireUnique(
+    matrix.rows.map((row) => row.id),
+    "Requirement IDs",
+  );
+  const claims: string[][] = [];
+  const ids = new Set(matrix.rows.flatMap((row) => row.evidence_ids));
+  for (const row of matrix.rows)
+    if (row.disposition !== "required" && !row.scope_reason)
+      throw new Error(`Missing scope reason for ${row.id}.`);
+  for (const check of records.checkpoints)
+    if (
+      check.requirement_version === matrix.record_revision &&
+      check.ledger_revision === revision
+    ) {
+      for (const id of check.evidence_ids) ids.add(id);
+      if (check.outcome === "passed" || check.measurements.length)
+        claims.push(check.evidence_ids);
+    }
+  for (const question of records.unknowns)
+    if (
+      questionStatus(question, revision, matrix.record_revision) === "resolved"
+    ) {
+      const evidence = question.resolution?.evidence_ids ?? [];
+      for (const id of evidence) ids.add(id);
+      claims.push(evidence);
+    }
+  const grounded = await requireCurrentEvidence(root, [...ids], records, {
+    signal,
+    archive,
+    grounded: false,
+  });
+  if (claims.some((claim) => !claim.some((id) => grounded.has(id))))
+    throw new Error(
+      "Each passing checkpoint, measurement and resolved question needs observed or derived REA evidence.",
+    );
+}
 
 export const requirementOperations = [
   projectOperation(
     "build_requirement_ledger",
-    "Record a requirement matrix with original citations, acceptance checks and node and evidence links.",
-    z.strictObject({
-      ...writeFields,
-      requirements: z.array(requirement).min(1).max(2048),
-    }),
+    "Record requirements with citations and acceptance checks, or preview or apply a prior matrix as a new version. Restore requires both expected revisions.",
+    buildMatrixInput,
     false,
-    ({ requirements, ...input }, signal) =>
-      mutateProject(input, signal, ({ ledger, records }) => {
-        requireUnique(
-          requirements.map((row) => row.id),
-          "Requirement IDs",
-        );
-        const evidence = attachedEvidenceIds(records);
-        for (const row of requirements)
-          checkedRequirement(row, ledger, evidence);
-        const version = records.record_revision + 1;
-        records.requirement_versions.push({
-          record_revision: version,
-          ledger_revision: ledger.revision,
-          recorded_at: new Date().toISOString(),
-          rows: requirements,
-        });
-        return {
-          requirement_version: version,
-          requirements: requirements.length,
-        };
-      }),
+    buildMatrix,
   ),
   projectOperation(
     "evaluate_requirement_coverage",
-    "Show requirement links and current recorded acceptance outcomes, including missing, stale and simulated coverage.",
-    z.strictObject({ ...selectionFields, ...pageFields }),
+    "Show requirement links and acceptance findings across the full matrix. Supply review with checks to require real passes and run additional project checks.",
+    z.strictObject({
+      ...selectionFields,
+      ...pageFields,
+      review: coverageRecipe.optional(),
+    }),
     true,
     async (input, signal) => {
-      const { root, archive, records, ledger } = await selectedProject(
-        input,
-        signal,
-      );
+      const scope = await selectedProject(input, signal);
+      const { records, ledger } = scope;
       const matrix = latestRequirements(records);
-      if (matrix && !archive) {
-        const ids = new Set(matrix.rows.flatMap((row) => row.evidence_ids));
-        for (const check of records.checkpoints)
-          if (
-            check.requirement_version === matrix.record_revision &&
-            check.ledger_revision === ledger.revision
-          )
-            for (const id of check.evidence_ids) ids.add(id);
-        for (const question of records.unknowns)
-          if (
-            questionStatus(
-              question,
-              ledger.revision,
-              matrix.record_revision,
-            ) === "resolved"
-          )
-            for (const id of question.resolution?.evidence_ids ?? [])
-              ids.add(id);
-        await requireCurrentEvidence(root, [...ids], records, {
-          signal,
-          grounded: false,
-        });
-      }
+      await checkCoverageEvidence(scope, signal);
       const coverage =
         matrix?.rows.map((row) =>
           coverageOf(records, ledger, row, matrix.record_revision),
@@ -268,12 +315,36 @@ export const requirementOperations = [
       const counts: Record<string, number> = {};
       for (const row of coverage)
         counts[row.status] = (counts[row.status] ?? 0) + 1;
+      const review =
+        input.review &&
+        runCoverageReview(
+          input.review,
+          {
+            ledger,
+            records,
+            coverage,
+            bundle_sha256: input.bundle_sha256 ?? null,
+          },
+          {
+            phase: projectInvention(ledger).phase,
+            unresolved: records.unknowns.filter(
+              (question) =>
+                questionStatus(
+                  question,
+                  ledger.revision,
+                  matrix?.record_revision,
+                ) !== "resolved",
+            ).length,
+          },
+        );
       return {
         revision: ledger.revision,
         record_revision: records.record_revision,
         requirement_version: matrix?.record_revision ?? null,
         total: coverage.length,
         counts,
+        findings: coverageFindings(counts),
+        ...(review && { review }),
         requirements: coverage.slice(input.offset, input.offset + input.limit),
         limitation:
           "Coverage reflects recorded evidence. The coding harness decides whether the evidence establishes original product acceptance.",

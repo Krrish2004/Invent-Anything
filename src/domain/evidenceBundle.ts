@@ -7,6 +7,7 @@ import { err, ok, type Result } from "./result.js";
 import { describeValidationFailure } from "./validationFailure.js";
 import { equalJsonText } from "./jsonSerialization.js";
 import { z } from "zod";
+import { nulFreeStringSchema } from "./localPath.js";
 import canonicalize from "canonicalize";
 
 import { compareUnicodeCodePoints } from "./unicodeCodePointOrder.js";
@@ -311,10 +312,58 @@ export const safeParseImmutableEvidenceBundle = (
   input: unknown,
 ): Result<EvidenceBundle, EvidenceBundleFailure> => readBundle(input, true);
 
+// REA format 2 commits the file identity, including the selection, in the ID.
+// Only unselected files have a lossless representation in IA's subject model.
+const reaFileSubject = z.strictObject({
+  name: z.string().min(1),
+  local_path: nulFreeStringSchema,
+  identity: withEvidenceSubjectDeclaration(
+    z.strictObject({
+      kind: z.literal("file"),
+      sha256: digestSchema,
+      selection: z.null(),
+    }),
+  ),
+});
+
+function normalizeReaFiles(input: object) {
+  const { evidence_format, records, ...manifest } = z
+    .looseObject({
+      evidence_format: z.literal(2),
+      records: z.array(
+        z.looseObject({
+          evidence_format: z.literal(2),
+          subject: reaFileSubject,
+          rea_file_format: z.never().optional(),
+        }),
+      ),
+    })
+    .parse(input);
+  return {
+    ...manifest,
+    records: records.map(({ evidence_format: _format, subject, ...record }) => {
+      const { sha256, format, architecture } = subject.identity;
+      return {
+        ...record,
+        rea_file_format: evidence_format,
+        subject: {
+          name: subject.name,
+          local_path: subject.local_path,
+          digest: { sha256 },
+          format,
+          architecture,
+        },
+      };
+    }),
+  };
+}
+
 const parseBundle = (input: unknown, seal: boolean): EvidenceBundle => {
   if (typeof input === "object" && input !== null) {
     const owned = immutableBundles.get(input);
     if (owned !== undefined) return owned;
+    if (Object.hasOwn(input, "evidence_format"))
+      input = normalizeReaFiles(input);
   }
   return authenticateBundle(evidenceBundleSchema.parse(input), seal);
 };

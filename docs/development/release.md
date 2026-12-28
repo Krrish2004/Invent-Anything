@@ -48,12 +48,17 @@ Use MkDocs to generate static HTML from the checked-in documentation. Run `npm r
 
 With a fresh build, run these checks from the repository root.
 
-| Command                                                                         | Evidence produced                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run fixture:project -- 512`                                                | Writes a temporary synthetic SRS with 512 rows, builds a requirement ledger, exports an archive and checks a preview import. The result prints the workspace for inspection and cleanup.                          |
-| `npm run test:mutations`                                                        | Runs project record tests on a temporary source copy. Checks that removing revision validation, reversing a metric delta and skipping an archive integrity check each fail the expected test.                     |
-| `npm run benchmark:catalog`                                                     | Compares the same guidance query and section read with full and progressive discovery. Includes listing pages, activation, refresh and warm calls. Add `-- --warm-relist` for clients that refresh on every turn. |
-| `node scripts/verify-tool-automation.mjs /absolute/path/to/rea/scripts/rea.mjs` | Runs both MCP servers with scripted agent answers and real compilation. Requires a built REA checkout and Rust.                                                                                                   |
+| Command                          | Evidence produced                                                                                                                                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run fixture:project -- 512` | Writes a temporary synthetic SRS with 512 rows, builds a requirement ledger, exports an archive and checks a preview import. The result prints the workspace for inspection and cleanup.                          |
+| `npm run test:mutations`         | Runs project record tests on a temporary source copy. Checks that removing revision validation, reversing a metric delta and skipping an archive integrity check each fail the expected test.                     |
+| `npm run benchmark:catalog`      | Compares the same guidance query and section read with full and progressive discovery. Includes listing pages, activation, refresh and warm calls. Add `-- --warm-relist` for clients that refresh on every turn. |
+| `npm run verify:research`        | Runs IA and embedded REA with scripted agent answers, real evidence export and Rust compilation.                                                                                                                  |
+| `npm run verify:catalogs`        | Compares embedded and direct research catalogs, including cold activation and schema equality.                                                                                                                    |
+| `npm run verify:sculta`          | Checks measured geometry, critique, rollback, undo and journal contents through the IA launcher.                                                                                                                  |
+| `npm run verify:sculta:browser`  | Exercises the Sculta WASM engine in offline Chromium. Supply `CHROMIUM` for a custom browser path.                                                                                                                |
+
+Use `npm run check:engineering` for the combined local CI gate. It runs static checks, the IA build and tests, catalog comparisons, the two-server research exercise, Sculta checks and the npm archive smoke installation. The browser check is separate for runners with Chromium. The research tree retains its own test projects and platform-specific checks.
 
 Keep the benchmark JSON with the run conditions. Token counts are estimates. GNU time reports server CPU and peak RSS where available. These measurements exclude model inference and do not predict a whole project's cost.
 

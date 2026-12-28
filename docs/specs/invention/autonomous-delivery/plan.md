@@ -40,4 +40,6 @@ Use the [project record template](project-record.md) to track a new delivery.
 
 ## Engineering support in IA 1.1.0
 
+IA ships the research source in `research/`. The IA launcher selects the embedded REA entrypoint or its managed release sibling. Versioned evidence goes through that runtime's reader. The IA reader handles prior unversioned bundles. The [capability audit](../../../development/capabilities.md) records the source baseline, package routes and tested engines.
+
 See the [implementation and verification matrix](../../../development/engineering-status.md) for the ten workstreams. Keep reference analysis, provider sessions and environment execution in REA. The coding host transfers exported evidence to IA and uses the current workspace and revision to connect design, tool provisioning, implementation and product checks.

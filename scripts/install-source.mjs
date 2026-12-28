@@ -7,6 +7,7 @@ import {
   readFile,
   writeFile,
   appendFile,
+  rename,
   rm,
   lstat,
   copyFile,
@@ -26,8 +27,6 @@ import {
 } from "./lib/installationLifecycle.mjs";
 
 const repo = "https://github.com/Krrish2004/Invent-Anything.git";
-const reaRepo = "https://github.com/morluto/rea.git";
-const reaRevision = "5dbc997d69e60b9b6b4578e7109ab53841825516";
 const checkout = fileURLToPath(new URL("../", import.meta.url));
 const windows = process.platform === "win32";
 const services = ["rea", "ia"];
@@ -117,25 +116,25 @@ async function buildCommand(command, args, cwd, env) {
   }
 }
 
-async function fetchSource(path, url, revision, env) {
+async function fetchSource(path, revision, env) {
   const git = (...args) =>
     run("git", ["-C", path, ...args], checkout, env, true);
   await mkdir(path);
   git("init", "-q");
   await buildCommand(
     "git",
-    ["-C", path, "fetch", "-q", "--depth=1", url, revision],
+    ["-C", path, "fetch", "-q", "--depth=1", repo, revision],
     checkout,
     env,
   );
   git("checkout", "-q", "--detach", revision);
   if (git("rev-parse", "HEAD") !== revision)
-    throw new Error("Source revision mismatch for " + url);
+    throw new Error("Source revision mismatch for " + repo);
 }
 
 // Local builds never copy personal workspace state or existing dependencies.
-async function copyCheckout(destination) {
-  const files = [
+async function copyCheckout(ia, rea) {
+  const shared = [
     "package.json",
     "package-lock.json",
     ".npmrc",
@@ -144,12 +143,10 @@ async function copyCheckout(destination) {
     "tsconfig.build.json",
     "src",
     "scripts",
-    "skills",
     "native/windows/src",
     "bridge",
     "examples",
     "docs",
-    ".claude/agents",
     "mcp.json",
     "THIRD_PARTY_NOTICES.md",
     ".claude-plugin",
@@ -159,10 +156,38 @@ async function copyCheckout(destination) {
     "LICENSE",
     "README.md",
     "install.sh",
-    "install.cjs",
   ];
+  await copySources(checkout, ia, [
+    ...shared,
+    "skills",
+    "native/coverage/Cargo.toml",
+    "native/coverage/Cargo.lock",
+    "native/coverage/src",
+    "native/coverage/README.md",
+    "native/coverage/browser.mjs",
+    "native/coverage/cases.json",
+    "native/coverage/index.html",
+    "native/coverage/verify.mjs",
+    ".claude/agents",
+    "install.cjs",
+  ]);
+  await copySources(join(checkout, "research"), rea, [
+    ...shared,
+    ".agents/skills/reverse-engineer-anything",
+    "native/linux/src",
+    "patches",
+    "turbo.json",
+    "assets",
+    "third_party",
+    "licenses",
+    "DISCLAIMER.md",
+    "website/public/assets/licenses/dinosaur.txt",
+  ]);
+}
+
+async function copySources(source, destination, files) {
   for (const file of files)
-    await cp(join(checkout, file), join(destination, file), {
+    await cp(join(source, file), join(destination, file), {
       recursive: true,
       filter: (path) =>
         !["__pycache__", ".venv", "node_modules", ".env", ".cache"].includes(
@@ -196,14 +221,17 @@ async function npmRunner(node, env) {
 async function build(stage, revision, fromCheckout, layout, node, env) {
   const npm = await npmRunner(node, env);
   const ia = join(stage, "ia");
-  console.log("[1/4] Fetching IA and REA sources");
-  if (fromCheckout) await copyCheckout(ia);
-  else await fetchSource(ia, repo, revision, env);
-  await fetchSource(join(stage, "rea"), reaRepo, reaRevision, env);
+  const rea = join(stage, "rea");
+  console.log("[1/4] Staging IA and its bundled REA sources");
+  if (fromCheckout) await copyCheckout(ia, rea);
+  else {
+    await fetchSource(ia, revision, env);
+    await rename(join(ia, "research"), rea);
+  }
   await mkdir(join(stage, "bin"));
   await writeFile(
     join(stage, ".ia-release"),
-    [revision, reaRevision, node].join(" ") + "\n",
+    [revision, revision, node].join(" ") + "\n",
   );
   for (const name of services) {
     const path = join(stage, name);
@@ -212,6 +240,7 @@ async function build(stage, revision, fromCheckout, layout, node, env) {
       await npm(["ci", "--include=dev", "--no-audit", "--no-fund"], path);
       await npm(["run", "build"], path);
     } catch (cause) {
+      cancellation.signal.throwIfAborted();
       throw new Error(
         "Could not build " + name + ". The previous installation is unchanged.",
         { cause },
@@ -369,7 +398,7 @@ async function stagePair(layout, flags, revision, fromCheckout) {
   const reuse =
     revision !== "local" &&
     active?.revision === revision &&
-    active.rea_revision === reaRevision &&
+    active.rea_revision === revision &&
     active.node === node;
   await mkdir(layout.bin, { recursive: true });
   const release = reuse
@@ -438,11 +467,7 @@ export async function install(args, downloadedRevision) {
   if (!dry && revision !== "local" && !/^[a-f0-9]{40}$/.test(revision))
     throw new Error("Could not determine the IA source revision.");
   console.log(
-    "Install IA (" +
-      revision +
-      ") and build REA (" +
-      reaRevision +
-      ") from source.",
+    "Install IA (" + revision + ") and build REA from bundled source.",
   );
   console.log(
     "Location:",

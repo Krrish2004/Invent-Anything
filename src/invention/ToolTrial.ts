@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { readImmutableEvidenceBundle } from "../application/EvidenceBundleFiles.js";
+import { readResearchEvidence } from "../application/ResearchEvidence.js";
 import type { InventionService } from "../application/invention/InventionService.js";
 import { messageOf } from "../application/invention/InventionRunStart.js";
 import {
@@ -158,7 +158,7 @@ const requireGroundedEvidence = async (
   signal?: AbortSignal,
 ) => {
   const bundle = requireOk(
-    await readImmutableEvidenceBundle(
+    await readResearchEvidence(
       design.evidence_bundle,
       signal,
       undefined,

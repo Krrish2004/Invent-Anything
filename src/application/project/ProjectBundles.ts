@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { z } from "zod";
 import { digestCanonicalValue } from "../../domain/canonicalDigest.js";
 import {
-  safeParseImmutableEvidenceBundle,
-  type EvidenceBundle,
-} from "../../domain/evidenceBundle.js";
+  authenticateResearchEvidence,
+  type ProjectEvidenceBundle,
+} from "../ResearchEvidence.js";
 import { replayInventionEvents } from "../../domain/invention/inventionEvents.js";
 import { inventionLedgerProblems } from "../../domain/invention/inventionModel.js";
 import { inventionArchitecture } from "../../domain/invention/inventionArchitecture.js";
@@ -52,7 +52,7 @@ import {
   saveProjectRecords,
 } from "./ProjectStore.js";
 
-const evidenceIdSet = (bundle: EvidenceBundle) =>
+const evidenceIdSet = (bundle: ProjectEvidenceBundle) =>
   new Set(bundle.records.map(({ evidence_id }) => evidence_id));
 export const attachedEvidenceIds = (records: ProjectRecords) =>
   new Set(records.attachments.flatMap(({ evidence_ids }) => evidence_ids));
@@ -70,7 +70,11 @@ const validatedReplay = (project: PortableProject["project"]) => {
   return "matched" as const;
 };
 
-const authenticateProject = (raw: unknown): PortableProject => {
+const authenticateProject = async (
+  raw: unknown,
+  path: string,
+  signal: AbortSignal,
+): Promise<PortableProject> => {
   const envelope = portableProject.parse(raw);
   const { project } = envelope;
   if (digestCanonicalValue(project) !== envelope.bundle_sha256)
@@ -80,15 +84,19 @@ const authenticateProject = (raw: unknown): PortableProject => {
     project.evidence.map(({ sha256 }) => sha256),
     "Project bundle evidence digests",
   );
-  const evidence = new Map(
-    project.evidence.map(({ sha256, bundle }) => {
-      const checked = safeParseImmutableEvidenceBundle(bundle);
-      if (!checked.ok) throw new Error(checked.error.message);
-      if (digestCanonicalValue(checked.value) !== sha256)
-        throw new Error(`Evidence bundle ${sha256} has changed.`);
-      return [sha256, checked.value] as const;
-    }),
-  );
+  const evidence = new Map<string, ProjectEvidenceBundle>();
+  for (const entry of project.evidence) {
+    const checked = projectValue(
+      await authenticateResearchEvidence(entry.bundle, path, {
+        operation: OPERATION,
+        signal,
+      }),
+    );
+    if (digestCanonicalValue(checked) !== entry.sha256)
+      throw new Error(`Evidence bundle ${entry.sha256} has changed.`);
+    entry.bundle = checked;
+    evidence.set(entry.sha256, checked);
+  }
   for (const link of project.records.attachments) {
     const bundle = evidence.get(link.bundle_sha256);
     if (!bundle)
@@ -109,12 +117,13 @@ export const loadProjectArchive = async (
   id: string,
   signal: AbortSignal,
 ) => {
-  const raw = await readProjectJson(await projectArchivePath(root, id), signal);
+  const path = await projectArchivePath(root, id);
+  const raw = await readProjectJson(path, signal);
   if (raw === undefined)
     throw new Error(
       `Project bundle ${id} is not imported into this workspace.`,
     );
-  const archive = authenticateProject(raw);
+  const archive = await authenticateProject(raw, path, signal);
   if (archive.bundle_sha256 !== id)
     throw new Error(`Archived project bundle does not match ${id}.`);
   return archive;
@@ -172,15 +181,23 @@ export const requireCurrentEvidence = async (
   root: string,
   ids: readonly string[],
   records: ProjectRecords,
-  options: { signal: AbortSignal; grounded: boolean },
+  options: {
+    signal: AbortSignal;
+    grounded: boolean;
+    archive?: PortableProject | undefined;
+  },
 ) => {
   requireLinks(ids, attachedEvidenceIds(records), "attached evidence IDs");
   const byId = new Map<string, string>();
   for (const link of records.attachments)
     for (const id of link.evidence_ids)
       if (!byId.has(id)) byId.set(id, link.bundle_sha256);
-  const bundles = new Map<string, EvidenceBundle>();
-  let grounded = false;
+  const bundles = new Map<string, ProjectEvidenceBundle>(
+    options.archive?.project.evidence.map(
+      ({ sha256, bundle }) => [sha256, bundle] as const,
+    ),
+  );
+  const grounded = new Set<string>();
   for (const id of ids) {
     const sha256 = byId.get(id)!;
     const bundle =
@@ -190,12 +207,13 @@ export const requireCurrentEvidence = async (
     const found = bundle.records.find((record) => record.evidence_id === id);
     if (found === undefined)
       throw new Error(`The attachment for ${id} cannot be verified.`);
-    if (found.confidence !== "inferred") grounded = true;
+    if (found.confidence !== "inferred") grounded.add(id);
   }
-  if (options.grounded && !grounded)
+  if (options.grounded && !grounded.size)
     throw new Error(
       "Supply observed or derived REA evidence for this assessment.",
     );
+  return grounded;
 };
 
 const archiveLiveProject = async (
@@ -239,10 +257,14 @@ const archiveLiveProject = async (
     records.record_revision,
     "project records",
   );
-  return authenticateProject({
-    project,
-    bundle_sha256: digestCanonicalValue(project),
-  });
+  return authenticateProject(
+    {
+      project,
+      bundle_sha256: digestCanonicalValue(project),
+    },
+    root,
+    signal,
+  );
 };
 
 const archiveSummary = ({ bundle_sha256, project }: PortableProject) => ({
@@ -326,7 +348,7 @@ export const bundleOperations = [
       const raw = await readProjectJson(source, signal);
       if (raw === undefined)
         throw new Error(`Project bundle does not exist: ${source}.`);
-      const archive = authenticateProject(raw);
+      const archive = await authenticateProject(raw, source, signal);
       if (
         expected_sha256 !== undefined &&
         archive.bundle_sha256 !== expected_sha256

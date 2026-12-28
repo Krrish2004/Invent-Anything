@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { digestSchema } from "../digests.js";
+import { evidenceSchema, providerSchema } from "../evidence.js";
+import { jsonValueSchema } from "../jsonValue.js";
 import { evidenceBundleSchema } from "../evidenceBundle.js";
 import { absoluteLocalPathStringSchema } from "../localPath.js";
 import { inventionArchitectureSchema } from "./inventionArchitecture.js";
@@ -118,6 +120,38 @@ export const projectRecords = z.strictObject({
   attachments: z.array(attachment).max(128),
 });
 
+// Preserve REA-specific subject and manifest fields. The bundled REA reader
+// authenticates the complete revisioned payload before use or publication.
+const revisionedEvidence = z.looseObject({
+  evidence_format: z.literal(2),
+  evidence_id: projectEvidenceId,
+  subject: z.looseObject({
+    identity: z.looseObject({
+      kind: z.string(),
+      sha256: projectDigest.optional(),
+      format: z.string().optional(),
+    }),
+    name: z.string().nullable(),
+    local_path: z.string().nullable(),
+  }),
+  provider: providerSchema,
+  predicate_type: z.string(),
+  operation: z.string(),
+  normalized_result: jsonValueSchema,
+  confidence: evidenceSchema.shape.confidence,
+  limitations: z.array(z.string()),
+});
+export const projectEvidence = z.union([revisionedEvidence, evidenceSchema]);
+const projectEvidenceBundle = z.union([
+  z.looseObject({
+    evidence_format: z.literal(2),
+    records: z.array(revisionedEvidence),
+    unknowns: z.array(z.unknown()),
+  }),
+  evidenceBundleSchema,
+]);
+export type ProjectEvidenceBundle = z.output<typeof projectEvidenceBundle>;
+
 export const portableProjectData = z.strictObject({
   format: z.literal("ia.project-bundle"),
   version: z.literal(1),
@@ -128,7 +162,7 @@ export const portableProjectData = z.strictObject({
   open_defects: z.array(defectRowSchema).max(5000),
   evidence: z
     .array(
-      z.strictObject({ sha256: projectDigest, bundle: evidenceBundleSchema }),
+      z.strictObject({ sha256: projectDigest, bundle: projectEvidenceBundle }),
     )
     .max(128),
   tools: z

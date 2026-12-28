@@ -20,8 +20,8 @@ import {
   requireCurrentEvidence,
   selectedProject,
 } from "./ProjectBundles.js";
+import { questionStatus } from "../../domain/invention/coverageReview.js";
 import {
-  questionStatus,
   mutateProject,
   pageFields,
   selectionFields,

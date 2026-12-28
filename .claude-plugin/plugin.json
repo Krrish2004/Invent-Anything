@@ -10,6 +10,14 @@
     "./.claude/agents/ia-verifier.md"
   ],
   "mcpServers": {
+    "rea": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/ia.mjs", "research", "mcp"]
+    },
+    "sculta": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/ia.mjs", "sculta", "mcp"]
+    },
     "ia": {
       "command": "node",
       "args": [

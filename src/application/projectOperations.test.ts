@@ -194,6 +194,28 @@ it("tracks unknowns, revision changes, measured checkpoints and uncertainty acro
   await expect(call("evaluate_requirement_coverage")).resolves.toMatchObject({
     requirements: [{ status: "real_pass_recorded" }],
   });
+  const review = { checks: ["resolved_questions"] };
+  const report = await call("evaluate_requirement_coverage", { review });
+  expect(report).toMatchObject({ findings: [], review: { passed: true } });
+  const { replay } = report.review as { replay: unknown };
+  await expect(
+    call("evaluate_requirement_coverage", { review: replay }),
+  ).resolves.toEqual(report);
+  await call("record_acceptance_checkpoint", {
+    expected_revision: 1,
+    checkpoint: { ...checkpoint, id: "mock", execution: "simulated" },
+  });
+  await expect(
+    call("evaluate_requirement_coverage", { review: replay }),
+  ).rejects.toThrow("Review inputs changed");
+  await expect(
+    call("evaluate_requirement_coverage", { review }),
+  ).resolves.toMatchObject({
+    review: { passed: false },
+    findings: expect.arrayContaining([
+      expect.objectContaining({ status: "simulated_pass_recorded" }),
+    ]),
+  });
   await call("project_session", {
     action: "select",
     node_id: "1",
@@ -207,7 +229,7 @@ it("tracks unknowns, revision changes, measured checkpoints and uncertainty acro
     selection: null,
   });
   await expect(call("list_acceptance_checkpoints")).resolves.toMatchObject({
-    total: 2,
+    total: 3,
   });
   await call("build_requirement_ledger", { requirements: [requirement] });
   await expect(call("list_project_unknowns")).resolves.toMatchObject({
@@ -241,6 +263,47 @@ it("tracks unknowns, revision changes, measured checkpoints and uncertainty acro
       evidence_ids: [evidence.evidence_id],
     }),
   ).rejects.toThrow("revision is 2, expected 1");
+});
+
+it("requires grounded evidence for each current pass in live and archived reviews", async () => {
+  const { workspace, call, requirement, bundle, evidence } = await fixture();
+  await call("attach_project_evidence", {
+    bundle,
+    reference: "Observed fixture",
+  });
+  await call("build_requirement_ledger", { requirements: [requirement] });
+  for (const id of ["first", "second"]) {
+    await call("record_acceptance_checkpoint", {
+      expected_revision: 1,
+      checkpoint: {
+        id,
+        requirement_ids: ["R-1"],
+        workload: "records",
+        environment: { location: "fixture" },
+        execution: "real",
+        outcome: "passed",
+        evidence_ids: [evidence.evidence_id],
+      },
+    });
+  }
+  const path = join(workspace, ".ia", "project-records.json");
+  const records = JSON.parse(await readFile(path, "utf8"));
+  records.checkpoints[1].evidence_ids = [];
+  await writeFile(path, JSON.stringify(records));
+  const destination = join(workspace, "unsubstantiated.json");
+  await call("export_project_bundle", { destination, apply: true });
+  const archive = await call("import_project_bundle", {
+    source: destination,
+    apply: true,
+  });
+  for (const scope of [{}, { bundle_sha256: archive.bundle_sha256 }]) {
+    await expect(
+      call("evaluate_requirement_coverage", {
+        ...scope,
+        review: { checks: [] },
+      }),
+    ).rejects.toThrow("observed or derived");
+  }
 });
 
 it("refuses invalid or cancelled operations before workspace writes", async () => {

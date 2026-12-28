@@ -5,6 +5,7 @@ import {
   readlink,
   readdir,
   symlink,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
@@ -377,8 +378,116 @@ const npmFixture = async () => {
     );
     return path;
   };
-  return { installed, home, state, run, archive };
+  return { installed, home, state, run, archive, bin };
 };
+
+it.runIf(supported)(
+  "uses the bundled REA with the current Node for diagnostics and owned npm registrations",
+  async () => {
+    const { installed, home, run, bin } = await npmFixture();
+    const research = join(installed, "research");
+    const launcher = join(research, "scripts", "rea.mjs");
+    const skill = join(research, "skills", "reverse-engineer-anything");
+    await write(join(research, "package.json"), '{"name":"rea-agents"}');
+    await write(launcher, "// bundled REA");
+    await write(join(research, "dist", "mcp", "main.js"), "// built");
+    await write(join(skill, "SKILL.md"), "research");
+    await write(join(installed, "skills", "invent-anything", "SKILL.md"), "IA");
+    await symlink(process.execPath, join(bin, "rea"));
+    const doctor = await run(`life.lifecycleDoctor(async (runner, args) =>
+      JSON.stringify({ healthy: true, server: { runner, args } }), { checkMcp:true })`);
+    expect(doctor).toMatchObject({
+      healthy: true,
+      providers: { rea: launcher },
+      servers: {
+        rea: {
+          server: {
+            runner: process.execPath,
+            args: [launcher, "mcp", "doctor", "--json"],
+          },
+        },
+      },
+    });
+    const setup = await run(
+      'life.lifecycleSetup({ hosts:"claude", apply:true }, command)',
+    );
+    expect(setup.connections.rea).toEqual({
+      command: process.execPath,
+      args: [launcher, "mcp"],
+      skill,
+    });
+    const link = join(home, ".claude", "skills", "reverse-engineer-anything");
+    await expect(readlink(link)).resolves.toBe(skill);
+    await unlink(launcher);
+    await unlink(join(skill, "SKILL.md"));
+    await expect(run("life.lifecycleProviders()")).resolves.toMatchObject({
+      rea: null,
+    });
+    await expect(
+      run("life.lifecycleDoctor(command, { checkMcp:true })"),
+    ).resolves.toMatchObject({
+      healthy: false,
+      servers: { rea: { healthy: false } },
+    });
+    await expect(
+      run('life.lifecycleSetup({ hosts:"claude", apply:true }, command)'),
+    ).rejects.toMatchObject({
+      stderr: expect.stringContaining("missing its bundled REA"),
+    });
+    await expect(
+      run('life.lifecycleSetup({ clients:"vscode", apply:false }, command)'),
+    ).rejects.toMatchObject({
+      stderr: expect.stringContaining("missing its bundled REA"),
+    });
+    await run("life.lifecycleUninstall({ apply:true }, command)");
+    await expect(readlink(link)).rejects.toMatchObject({ code: "ENOENT" });
+    const config = JSON.parse(
+      await readFile(join(home, ".claude.json"), "utf8"),
+    );
+    expect(config.mcpServers?.rea).toBeUndefined();
+  },
+);
+
+it.runIf(supported)(
+  "checks the installed research command after npm updates and rejects a broken bundled server",
+  async () => {
+    const { run, installed, archive } = await npmFixture();
+    const path = await archive("ia-agents");
+    const options = `{ archive:${JSON.stringify(path)}, apply:true }`;
+    const launcher = join(installed, "scripts", "ia.mjs");
+    const probe = (healthy: boolean) =>
+      `life.lifecycleUpdate(${options}, async (runner, args) => {
+        if (runner !== process.execPath || args[1] !== "research") return command(runner, args);
+        return JSON.stringify({ healthy: ${healthy}, server: { name: "rea", args } });
+      })`;
+    await write(
+      join(installed, "research", "package.json"),
+      '{"name":"rea-agents"}',
+    );
+    await expect(run(probe(false))).rejects.toMatchObject({
+      stderr: expect.stringContaining("research MCP check"),
+    });
+    await unlink(join(installed, "research", "package.json"));
+    await write(
+      join(installed, "package.json"),
+      '{"files":["research/package.json"]}',
+    );
+    await expect(run(probe(false))).rejects.toMatchObject({
+      stderr: expect.stringContaining("research MCP check"),
+    });
+    await write(
+      join(installed, "research", "scripts", "rea.mjs"),
+      "// restored",
+    );
+    await expect(run(probe(true))).resolves.toMatchObject({
+      server: { healthy: true },
+      research: {
+        healthy: true,
+        server: { args: [launcher, "research", "mcp", "doctor", "--json"] },
+      },
+    });
+  },
+);
 
 it.runIf(supported)(
   "validates archive package identity before invoking npm and checks the updated MCP version",

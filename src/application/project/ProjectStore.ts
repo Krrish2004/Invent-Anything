@@ -10,7 +10,7 @@ import {
 import { dirname, join } from "node:path";
 import writeFileAtomic from "write-file-atomic";
 import type { z } from "zod";
-import { readImmutableEvidenceBundle } from "../EvidenceBundleFiles.js";
+import { readResearchEvidence } from "../ResearchEvidence.js";
 import type { AnalysisError } from "../../domain/analysisErrorBase.js";
 import { digestCanonicalValue } from "../../domain/canonicalDigest.js";
 import type { InventionLedger } from "../../domain/invention/inventionLedger.js";
@@ -239,7 +239,7 @@ export const readReaBundle = async (path: string, signal: AbortSignal) => {
   if (!(await plainFile(path)))
     throw new Error(`Supply an exported REA evidence bundle at ${path}.`);
   return projectValue(
-    await readImmutableEvidenceBundle(path, signal, undefined, OPERATION),
+    await readResearchEvidence(path, signal, undefined, OPERATION),
   );
 };
 

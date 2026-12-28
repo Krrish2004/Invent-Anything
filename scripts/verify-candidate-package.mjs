@@ -34,7 +34,7 @@ const run = (script, args = [], cwd = root, env = process.env) =>
     timeout: 120_000,
   });
 // npm forwards the parent project's allowScripts as an environment option.
-// A separate project rejects that option. This smoke install disables scripts.
+// The temporary smoke project declares its own lifecycle script permissions.
 const npmRun = (args, cwd) =>
   run(
     npm,
@@ -78,6 +78,12 @@ const required = [
   "scripts/build-source-windows.mjs",
   "scripts/lib/windowsCompiler.mjs",
   "scripts/ia.mjs",
+  "scripts/research-build.mjs",
+  "research/LICENSE",
+  "research/scripts/rea.mjs",
+  "research/dist/ia-dependencies.json",
+  "research/dist/mcp/main.js",
+  "research/skills/reverse-engineer-anything/SKILL.md",
   "scripts/register-hosts.mjs",
   "scripts/lifecycle.mjs",
   "scripts/lib/hostClients.mjs",
@@ -98,6 +104,16 @@ const required = [
   "docs/media/installation.png",
   "docs/media/discovery.png",
   "docs/guides/invention/project-operations.md",
+  "docs/guides/invention/software-recipes.md",
+  "docs/development/capabilities.md",
+  "native/coverage/Cargo.toml",
+  "native/coverage/Cargo.lock",
+  "native/coverage/src/lib.rs",
+  "native/coverage/src/main.rs",
+  "native/coverage/index.html",
+  "native/coverage/browser.mjs",
+  "native/coverage/cases.json",
+  "native/coverage/verify.mjs",
   "docs/guides/invention/mcp-discovery.md",
   "docs/specs/invention/autonomous-delivery/spec.md",
 ];
@@ -195,6 +211,16 @@ async function verifyInstalled(directory) {
     "Installed MCP prompt count matches the full CLI workflow inventory",
   );
   assert.equal(doctor.server.version, pkg.version, "Installed MCP version");
+  const research = JSON.parse(
+    run(cli, ["research", "mcp", "doctor", "--json"], directory, env),
+  );
+  assert.equal(
+    research.healthy ?? research.ok,
+    true,
+    "Bundled research startup",
+  );
+  assert.equal((research.inventory ?? research).tools.observed, 303);
+  assert.match(run(cli, ["sculta", "--version"], directory, env), /0\.5\.1/u);
 }
 
 async function retainPlatformPackage(directory, pack) {
@@ -236,10 +262,16 @@ if (platform === undefined && !process.argv.includes("--smoke")) {
       ]),
     );
     checkFiles(pack);
+    await writeFile(
+      join(directory, "package.json"),
+      JSON.stringify({
+        private: true,
+        allowScripts: { [pkg.name + "@" + pkg.version]: true },
+      }),
+    );
     npmRun(
       [
         "install",
-        "--ignore-scripts",
         "--omit=dev",
         "--no-audit",
         "--no-fund",

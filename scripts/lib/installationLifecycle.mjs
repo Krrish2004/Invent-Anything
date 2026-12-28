@@ -97,8 +97,14 @@ export const inspectRelease = async (layout, name) => {
   )
     throw new Error(`No managed release at ${path}.`);
   const description = (await readFile(marker, "utf8")).trim();
-  const match = /^(local|[a-f0-9]{40}) ([a-f0-9]{40}) (.+)$/.exec(description);
-  if (!match || !isAbsolute(match[3]))
+  const match = /^(local|[a-f0-9]{40}) (local|[a-f0-9]{40}) (.+)$/.exec(
+    description,
+  );
+  if (
+    !match ||
+    (match[2] === "local" && match[1] !== "local") ||
+    !isAbsolute(match[3])
+  )
     throw new Error(`Invalid release marker at ${marker}.`);
   return {
     name,

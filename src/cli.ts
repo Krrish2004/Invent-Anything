@@ -37,7 +37,7 @@ export const createCli = (resultOutput?: CliResultOutput): CliInstance => {
     package: PRODUCT_IDENTITY.packageName,
     version: PRODUCT_IDENTITY.packageVersion,
     description:
-      "Plan, build, and verify inventions from your terminal or agent. For CSV or TSV use --format csv|tsv --filter-output rows --columns field1,field2.",
+      "Plan, build, and verify inventions from your terminal or agent. Run ia research --help for REA or ia sculta --help for Sculta-Pipe. For CSV or TSV use --format csv|tsv --filter-output rows --columns field1,field2.",
     globals: z.object({
       retain: z
         .boolean()

@@ -1,5 +1,13 @@
 {
   "mcpServers": {
+    "rea": {
+      "command": "ia",
+      "args": ["research", "mcp"]
+    },
+    "sculta": {
+      "command": "ia",
+      "args": ["sculta", "mcp"]
+    },
     "ia": {
       "command": "ia",
       "args": ["mcp"]

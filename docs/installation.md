@@ -29,7 +29,7 @@ curl.exe -fsSL https://raw.githubusercontent.com/Krrish2004/Invent-Anything/main
 
 ![Two local source builds connect IA and REA to the same coding host.](media/installation.png)
 
-The [bootstrap](../install.cjs) checks out IA main in a temporary directory. The [source installer](../scripts/install-source.mjs) stages IA with [this REA revision](https://github.com/morluto/rea/commit/5dbc997d69e60b9b6b4578e7109ab53841825516), uses each project’s lockfile and builds them locally. It verifies both MCP servers before activating the release. Repeating the command reuses a matching active release and runs the checks again. Existing unrelated launchers or conflicting host entries stop activation.
+The [bootstrap](../install.cjs) checks out IA main in a temporary directory. The [source installer](../scripts/install-source.mjs) stages IA and its embedded [research source](../research/README.md) from the same checkout. It uses each lockfile, builds both runtimes locally and verifies both MCP servers before activation. Repeating a remote install reuses a matching active release and runs the checks again. Existing unrelated launchers or conflicting host entries stop activation.
 
 On Windows the installer uses GNU MinGW-w64 to compile the native modules for both projects. If a suitable toolchain is missing, it fetches a [pinned portable WinLibs archive](https://github.com/brechtsanders/winlibs_mingw/releases/tag/16.2.0posix-23.1.3-14.0.0-ucrt-r3) of about 276 MB. It verifies the archive and the Node.js headers from nodejs.org with SHA-256 before extraction. The temporary compiler stays off the system PATH and is removed after compilation. Use a local drive that supports directory junctions.
 
@@ -114,7 +114,7 @@ Uninstall previews or removes the managed current link, owned launchers and matc
 
 ## Use an npm archive
 
-A qualified IA archive can be installed with `npm install --global /path/to/ia-agents.tgz`. Install a compatible REA separately and make `rea` available on PATH before applying managed client registration. Local project dependencies and transient npm caches are suitable for command execution. Persistent global client registration requires a global package.
+Install a qualified archive with `npm install --global /path/to/ia-agents.tgz`. Allow the IA postinstall script to install the embedded research runtime's locked production dependencies. With lifecycle scripts disabled, run `npm run postinstall` in the installed IA package before starting research. A populated npm cache supports offline installation. Check `ia research mcp doctor --json` and `ia sculta --version`. Persistent global client registration requires a global package.
 
 The package in this checkout is private. Use an available archive or a source install. For global npm installations from a registry with an available release, `ia update --version VERSION [--apply]` delegates to npm with the exact requested version. Use `ia update --archive /path/to/ia-agents.tgz [--apply]` to install a local update or restore a previous archive. IA inspects the archive manifest before installation and checks the updated MCP server reports the requested version. Global npm uninstall delegates removal of IA to npm and retains separately managed REA. Client setup, update and uninstall require no new system-wide prerequisites beyond the selected route.
 
@@ -127,4 +127,4 @@ node scripts/ia.mjs --help
 node scripts/ia.mjs setup --local --hosts none --json
 ```
 
-This builds IA in the checkout. Use `node scripts/install-source.mjs --local` or apply the setup plan to put the paired source release under your user installation root. See [Contributing](../CONTRIBUTING.md) for development checks.
+The first build installs the research dependencies from the nested lockfile. After changing that lockfile run `npm --prefix research ci`. Use `node scripts/install-source.mjs --local` or apply the setup plan to put the paired source release under your user installation root. See [Contributing](../CONTRIBUTING.md) for development checks.

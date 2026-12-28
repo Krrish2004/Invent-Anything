@@ -1,0 +1,5 @@
+# IA explicitly packages the compiled runtime and generated research skill.
+node_modules/
+.cache/
+.turbo/
+*.tsbuildinfo

@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { lstat, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -28,10 +28,28 @@ import {
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const iaLauncher = join(packageRoot, "scripts", "ia.mjs");
+const bundledRea = join(packageRoot, "research", "scripts", "rea.mjs");
 const automaticIds = Object.keys(automaticHosts);
 const nativeWindows = process.platform === "win32";
 const self = { command: process.execPath, args: [iaLauncher] };
 const find = (name) => executable(name, process.env);
+// Keep the expected path for registration cleanup even if the launcher is gone.
+const hasBundledRea = async () => {
+  if (await absent(() => lstat(bundledRea))) return true;
+  if (await absent(() => lstat(join(packageRoot, "research", "package.json"))))
+    return true;
+  const manifest = await absent(() =>
+    readFile(join(packageRoot, "package.json"), "utf8"),
+  );
+  return (
+    manifest !== undefined &&
+    JSON.parse(manifest).files?.includes("research/package.json") === true
+  );
+};
+const packageRea = async () =>
+  (await hasBundledRea()) ? bundledRea : find("rea");
+const bundledLauncherAvailable = async () =>
+  (await absent(() => lstat(bundledRea)))?.isFile() === true;
 const run = (execute, connection, args, timeout) =>
   execute(connection.command, [...connection.args, ...args], timeout);
 const doctor = (execute, connection) =>
@@ -68,7 +86,7 @@ const npmGlobal = async (execute) => {
   return npm;
 };
 
-const npmServices = async () => {
+const npmServices = async ({ remove = false } = {}) => {
   const ia = {
     name: "ia",
     launcher: process.execPath,
@@ -76,10 +94,20 @@ const npmServices = async () => {
     skillName: "invent-anything",
     skillPath: join(packageRoot, "skills", "invent-anything"),
   };
-  const command = await find("rea");
+  const command = await packageRea();
   if (command === null) return [ia];
-  const launcher = await realpath(command);
+  const launcher = command === bundledRea ? command : await realpath(command);
   const direct = /[/\\]scripts[/\\]rea\.mjs$/.test(launcher);
+  const skillPath = join(
+    dirname(dirname(launcher)),
+    "skills",
+    "reverse-engineer-anything",
+  );
+  const includeSkill =
+    direct &&
+    (remove ||
+      command !== bundledRea ||
+      (await absent(() => lstat(join(skillPath, "SKILL.md"))))?.isFile());
   return [
     ia,
     {
@@ -87,15 +115,7 @@ const npmServices = async () => {
       launcher: direct ? process.execPath : command,
       args: direct ? [launcher, "mcp"] : ["mcp"],
       skillName: "reverse-engineer-anything",
-      ...(direct
-        ? {
-            skillPath: join(
-              dirname(dirname(launcher)),
-              "skills",
-              "reverse-engineer-anything",
-            ),
-          }
-        : {}),
+      ...(includeSkill ? { skillPath } : {}),
     },
   ];
 };
@@ -152,10 +172,18 @@ const sourceInstaller = async (layout, options, ids) => {
   return sourceInstallerCommand(...args);
 };
 
-const checkNpmServices = async (services) => {
+const checkNpmServices = async (services, automatic) => {
+  if (
+    services.some(({ args }) => args[0] === bundledRea) &&
+    !(await bundledLauncherAvailable())
+  )
+    throw new Error(
+      "The package is missing its bundled REA launcher. Reinstall IA.",
+    );
+  if (!automatic) return;
   if (services.length < 2)
     throw new Error(
-      "Install REA separately and make rea available on PATH before sharing IA and REA with clients.",
+      "Install IA with bundled REA or make rea available on PATH before sharing both services with clients.",
     );
   for (const { skillPath } of services) {
     if (
@@ -193,7 +221,7 @@ export const lifecycleSetup = async (options, execute, approvedPlan) => {
   const services = source
     ? stableServices(layout.current)
     : await npmServices();
-  if (!source && ids.length) await checkNpmServices(services);
+  if (!source) await checkNpmServices(services, ids.length > 0);
   const installer =
     source && (release === null || options.local)
       ? await sourceInstaller(layout, options, ids)
@@ -240,8 +268,7 @@ export const lifecycleSetup = async (options, execute, approvedPlan) => {
   return { ...plan, mode: "applied", hosts };
 };
 
-export const lifecycleProviders = async () => {
-  const layout = releaseLayout(homedir());
+const discoverProviders = async ({ layout, release }) => {
   const names = [
     "codex",
     "claude",
@@ -256,17 +283,19 @@ export const lifecycleProviders = async () => {
     names.map(async (name) => ({ name, executable: await find(name) })),
   );
   const rea =
-    (await executable(
-      join(layout.current, "bin", launcherFilename("rea")),
-      process.env,
-    )) ?? (await find("rea"));
+    release === null
+      ? await packageRea()
+      : await find(join(layout.current, "bin", launcherFilename("rea")));
   return {
     node: process.execPath,
-    rea,
+    rea: rea === bundledRea && !(await bundledLauncherAvailable()) ? null : rea,
     optional,
     verification: "executable_discovery",
   };
 };
+
+export const lifecycleProviders = async () =>
+  discoverProviders(await installation());
 
 const checkServer = async (execute, connection) => {
   try {
@@ -286,9 +315,25 @@ const checkServer = async (execute, connection) => {
   }
 };
 
+const checkRea = (execute, { release, layout }, launcher) => {
+  if (nativeWindows && release !== null)
+    return checkServer(execute, {
+      command: release.node,
+      args: [join(layout.current, "rea", "scripts", "rea.mjs")],
+    });
+  if (launcher === null)
+    return { healthy: false, error: "REA executable unavailable." };
+  return checkServer(
+    execute,
+    launcher === bundledRea
+      ? { command: process.execPath, args: [launcher] }
+      : { command: launcher, args: [] },
+  );
+};
+
 export const lifecycleDoctor = async (execute, options) => {
   const { release, layout, npmPackage } = await installation();
-  const providers = await lifecycleProviders();
+  const providers = await discoverProviders({ layout, release });
   const owned = release === null ? [] : await ownedLaunchers(layout);
   const services =
     release !== null
@@ -302,18 +347,7 @@ export const lifecycleDoctor = async (execute, options) => {
   const servers = options.checkMcp
     ? {
         ia: await checkServer(execute, self),
-        rea:
-          nativeWindows && release !== null
-            ? await checkServer(execute, {
-                command: release.node,
-                args: [join(layout.current, "rea", "scripts", "rea.mjs")],
-              })
-            : providers.rea === null
-              ? { healthy: false, error: "REA executable unavailable." }
-              : await checkServer(execute, {
-                  command: providers.rea,
-                  args: [],
-                }),
+        rea: await checkRea(execute, { release, layout }, providers.rea),
       }
     : null;
   return {
@@ -392,6 +426,19 @@ const npmUpdateSpec = async ({ version, archive }, execute) => {
   return { spec: `ia-agents@${version}`, version };
 };
 
+const checkUpdatedResearch = async (execute) => {
+  if (!(await hasBundledRea())) return {};
+  const research = await checkServer(execute, {
+    command: process.execPath,
+    args: [iaLauncher, "research"],
+  });
+  if (!research.healthy || research.server?.name !== "rea")
+    throw new Error(
+      `The updated npm package failed its research MCP check. Reinstall the previous IA archive or version with npm. ${JSON.stringify(research)}`,
+    );
+  return { research };
+};
+
 export const lifecycleUpdate = async (options, execute) => {
   const { layout, release, npmPackage } = await installation();
   const mode = options.apply ? "applied" : "preview";
@@ -438,19 +485,19 @@ export const lifecycleUpdate = async (options, execute) => {
   const command = await npmGlobal(execute);
   const { spec, version } = await npmUpdateSpec(options, execute);
   const args = ["install", "--global", spec];
-  const output = options.apply
-    ? (await execute(command, args, 300_000)).trim()
-    : null;
-  const server = options.apply ? await checkServer(execute, self) : null;
-  if (server?.healthy === false)
+  const plan = { mode, installation: "npm", command, args, version };
+  if (!options.apply) return { ...plan, output: null, server: null };
+  const output = (await execute(command, args, 300_000)).trim();
+  const server = await checkServer(execute, self);
+  if (!server.healthy)
     throw new Error(
       `The updated npm package failed its MCP check. Reinstall the previous IA archive or version with npm. ${JSON.stringify(server)}`,
     );
-  if (server !== null && server.server?.version !== version)
+  if (server.server?.version !== version)
     throw new Error(
       `The updated MCP server did not report the expected IA package version ${version}. Reinstall the previous IA archive or version with npm.`,
     );
-  return { mode, installation: "npm", command, args, version, output, server };
+  return { ...plan, output, server, ...(await checkUpdatedResearch(execute)) };
 };
 
 export const lifecycleUninstall = async (options, execute) => {
@@ -481,8 +528,10 @@ export const lifecycleUninstall = async (options, execute) => {
   }
   if (!npmPackage) throw new Error("No managed installation found.");
   const command = await npmGlobal(execute);
-  // REA was provided separately. Only remove the exact IA-owned registration.
-  const services = (await npmServices()).filter(({ name }) => name === "ia");
+  // Keep registrations for independently installed REA.
+  const services = (await npmServices({ remove: true })).filter(
+    ({ name, args }) => name === "ia" || args[0] === bundledRea,
+  );
   const args = ["uninstall", "--global", "ia-agents"];
   let output = null;
   const hosts = await editHostRegistrations(services, automaticIds, {

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'"
+    />
+    <title>IA · Requirement coverage</title>
+    <style>
+      body {
+        margin: 8vh auto;
+        max-width: 42rem;
+        padding: 0 1rem;
+        font: 1rem/1.5 system-ui;
+        color: #152e3c;
+      }
+      textarea {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0.5rem 0 1rem;
+        padding: 0.75rem;
+      }
+      button {
+        color: white;
+        background: #075753;
+        font: inherit;
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 0.25rem;
+        cursor: pointer;
+      }
+      output {
+        display: block;
+        margin: 1rem 0;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>IA requirement coverage</h1>
+      <p>
+        This offline check reads the full matrix counts. It cannot verify the
+        underlying evidence or decide product acceptance.
+      </p>
+      <label for="report"
+        >Paste the JSON result of <code>evaluate_requirement_coverage</code> (up
+        to 8 MiB).</label
+      >
+      <textarea id="report" spellcheck="false" rows="14"></textarea>
+      <button disabled>Check coverage</button>
+      <output for="report">Loading WebAssembly…</output>
+    </main>
+    <script>
+      const button = document.querySelector("button");
+      const report = document.querySelector("textarea");
+      const output = document.querySelector("output");
+      try {
+        const binary = Uint8Array.from(atob("IA_WASM_BASE64"), (c) =>
+          c.charCodeAt(0),
+        );
+        const wasm = new WebAssembly.Instance(new WebAssembly.Module(binary))
+          .exports;
+        const address = wasm.buffer();
+        button.disabled = false;
+        output.value = "";
+        report.oninput = () => {
+          output.value = "";
+        };
+        button.onclick = () => {
+          output.value = "Check unavailable.";
+          const bytes = new Uint8Array(
+            wasm.memory.buffer,
+            address,
+            wasm.capacity(),
+          );
+          const text = report.value;
+          const { read, written } = new TextEncoder().encodeInto(text, bytes);
+          const code = read === text.length ? wasm.verdict(written) : 2;
+          output.value = [
+            "Passed. All requirements have a real pass or a scope decision.",
+            "Incomplete. Check for unresolved requirements or missing real passes.",
+            "Invalid report. Check the input size, JSON, version, total and status counts.",
+          ][code];
+        };
+      } catch {
+        output.value =
+          "Could not load the checker. Open the built HTML in a WebAssembly browser.";
+      }
+    </script>
+  </body>
+</html>

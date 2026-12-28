@@ -1,0 +1,173 @@
+[
+  {
+    "name": "positional summary",
+    "input": [1, 1, { "real_pass_recorded": 1 }],
+    "expected": "invalid"
+  },
+  {
+    "name": "positional counts",
+    "input": { "requirement_version": 1, "total": 1, "counts": [1] },
+    "expected": "invalid"
+  },
+  {
+    "name": "real checkpoint",
+    "input": {
+      "requirement_version": 1,
+      "total": 1,
+      "counts": { "real_pass_recorded": 1 }
+    },
+    "expected": "passed"
+  },
+  {
+    "name": "scope decisions with one pass",
+    "input": {
+      "requirement_version": 2,
+      "total": 3,
+      "counts": { "real_pass_recorded": 1, "excluded": 1, "approved_change": 1 }
+    },
+    "expected": "passed"
+  },
+  {
+    "name": "zero known failures at size limit",
+    "input": {
+      "requirement_version": 9007199254740991,
+      "total": 2048,
+      "counts": { "real_pass_recorded": 2048, "failed": 0 }
+    },
+    "expected": "passed"
+  },
+  {
+    "name": "no matrix",
+    "input": { "requirement_version": null, "total": 0, "counts": {} },
+    "expected": "incomplete"
+  },
+  {
+    "name": "only scope decisions",
+    "input": {
+      "requirement_version": 1,
+      "total": 2,
+      "counts": { "excluded": 1, "approved_change": 1 }
+    },
+    "expected": "incomplete"
+  },
+  {
+    "name": "only simulated",
+    "input": {
+      "requirement_version": 1,
+      "total": 1,
+      "counts": { "simulated_pass_recorded": 1 }
+    },
+    "expected": "incomplete"
+  },
+  {
+    "name": "failed outside visible page",
+    "input": {
+      "revision": 4,
+      "record_revision": 7,
+      "requirement_version": 2,
+      "total": 2,
+      "counts": { "real_pass_recorded": 1, "failed": 1 },
+      "requirements": [{ "status": "real_pass_recorded" }]
+    },
+    "expected": "incomplete"
+  },
+  {
+    "name": "all remaining blockers",
+    "input": {
+      "requirement_version": 7,
+      "total": 7,
+      "counts": {
+        "real_pass_recorded": 1,
+        "missing_checkpoint": 1,
+        "missing_links": 1,
+        "open_unknowns": 1,
+        "stale_checkpoint": 1,
+        "untested_pass_recorded": 1,
+        "blocked": 1
+      }
+    },
+    "expected": "incomplete"
+  },
+  {
+    "name": "unknown even at zero",
+    "input": {
+      "requirement_version": 1,
+      "total": 1,
+      "counts": { "real_pass_recorded": 1, "future": 0 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "unknown counted",
+    "input": {
+      "requirement_version": 1,
+      "total": 2,
+      "counts": { "real_pass_recorded": 1, "passed": 1 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "negative",
+    "input": {
+      "requirement_version": 1,
+      "total": 1,
+      "counts": { "real_pass_recorded": 2, "failed": -1 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "fraction",
+    "input": {
+      "requirement_version": 1,
+      "total": 2,
+      "counts": { "real_pass_recorded": 1.5, "excluded": 0.5 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "inconsistent total",
+    "input": {
+      "requirement_version": 1,
+      "total": 2,
+      "counts": { "real_pass_recorded": 1 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "too many",
+    "input": {
+      "requirement_version": 1,
+      "total": 2049,
+      "counts": { "real_pass_recorded": 2049 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "missing version",
+    "input": { "total": 1, "counts": { "real_pass_recorded": 1 } },
+    "expected": "invalid"
+  },
+  {
+    "name": "unsafe version",
+    "input": {
+      "requirement_version": 9007199254740992,
+      "total": 1,
+      "counts": { "real_pass_recorded": 1 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "no version with pass",
+    "input": {
+      "requirement_version": null,
+      "total": 1,
+      "counts": { "real_pass_recorded": 1 }
+    },
+    "expected": "invalid"
+  },
+  {
+    "name": "invalid counts",
+    "input": { "requirement_version": 1, "total": 1, "counts": [] },
+    "expected": "invalid"
+  }
+]

@@ -15,6 +15,8 @@ Your coding harness interprets the original goal, paper or requirements and deci
 - [Use guidance, settings, CSV and saved results](guides/invention/engineering.md)
 - [Configure MCP discovery and project resources](guides/invention/mcp-discovery.md)
 - [Carry project records between sessions](guides/invention/project-operations.md)
+- [Run verified coverage and handoff recipes](guides/invention/software-recipes.md)
+- [Use embedded research and Sculta-Pipe](guides/invention/embedded-research.md)
 
 ## Guides
 
@@ -28,6 +30,7 @@ Your coding harness interprets the original goal, paper or requirements and deci
 ## Product direction
 
 - [Engineering implementation and verification](development/engineering-status.md)
+- [22-capability audit and software acceptance checks](development/capabilities.md)
 
 - [Current product contract](specs/invention/autonomous-delivery/spec.md)
 - [Implementation map](specs/invention/autonomous-delivery/plan.md)

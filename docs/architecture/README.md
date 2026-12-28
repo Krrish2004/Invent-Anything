@@ -2,7 +2,7 @@
 
 Read the [product contract](../specs/invention/autonomous-delivery/spec.md) and [open verification work](../specs/invention/autonomous-delivery/tasks.md) before changing this workflow.
 
-A coding host such as Codex or Claude Code owns the reasoning loop. It has two MCP connections. IA owns the goal, design tree, decisions, build records and verification. REA examines authorized reference implementations and exports evidence. The host carries findings between them. IA does not silently launch another copy of REA or give its isolated planner general access to the host.
+A coding host such as Codex or Claude Code owns the reasoning loop. IA owns the goal, design tree, decisions, build records and verification. Its embedded REA server examines authorized references and exports evidence. Both runtimes ship from the same source tree with separate dependency lockfiles and MCP sessions. The host carries findings between them. Tool Creator opens a dedicated research session when requested. The optional Sculta session owns its model, checkpoints and journal.
 
 ## From a goal to a testable system
 

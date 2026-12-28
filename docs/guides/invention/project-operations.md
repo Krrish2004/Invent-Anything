@@ -30,6 +30,24 @@ Use `import_project_bundle` with a local `source` to validate the format, digest
 
 `project_session` gets or sets a saved navigation selection. Call it with `action: "select"` and optionally `target_workspace`, `node_id`, `requirement_id` or `bundle_sha256`. The selection stays in the explicitly supplied workspace. It never changes which workspace another operation uses. Use `reset_project_session` to clear only the selection. Durable project records remain under `.ia/project-records.json` and authenticated evidence under `.ia/project-evidence/`.
 
+## Search project knowledge
+
+Use `get_project_context` with `view: "knowledge"` to search descriptions, mechanisms, atomic statements and sources. Supply a literal, case-insensitive query of 1–160 characters. Narrow by `node_id`, pin `expected_revision` or select an imported `bundle_sha256`. Page using `offset` and `limit` (default 100, maximum 500). Each matching field yields one excerpt. For citations, use the returned field and zero-based source index in the full node to recover the reference and its evidence ID when available.
+
+```sh
+ia get-project-context '{"workspace":"/work/counter","view":"knowledge","query":"partial line","limit":5}' --json
+```
+
+## Restore a requirement matrix
+
+Read the current `revision` and `record_revision` with `get_project_context`. Use a previous `requirement_version` as `from_record_revision`. Preview the added, removed and changed IDs with `build_requirement_ledger`.
+
+```sh
+ia build-requirement-ledger '{"workspace":"/work/counter","expected_revision":4,"expected_record_revision":7,"restore":{"from_record_revision":2,"mode":"preview"}}' --json
+```
+
+After reviewing the changes, repeat the request with `mode` set to `apply` and the same revision guards. IA validates current links and appends a matrix version. If either guard fails, refresh the project and preview again. Previous versions remain available for another restore. Recheck linked questions and collect new acceptance results for the restored matrix. Product files and build history have separate lifecycles.
+
 ## Track requirements and unknowns
 
 Use `build_requirement_ledger` to save a versioned matrix. Give each row a stable `id`, original `source` citation, `obligation` and observable `acceptance` check. Add responsible `node_ids` and attached `evidence_ids`. Preserve exclusions and approved scope changes with `disposition` and `scope_reason`. Keep the original input and scope approval available to the harness. Use `expected_record_revision` for coordinated writes.
@@ -37,6 +55,8 @@ Use `build_requirement_ledger` to save a versioned matrix. Give each row a stabl
 `record_project_unknown` records a question with links to requirements and nodes, prior searches, evidence, any input requested from the user, a resolution condition and a next step. `update_project_unknown` replaces its working details and reopens the question. `verify_project_unknown` records the host's assessment, supporting evidence IDs and the exact ledger revision checked. `list_project_unknowns` includes ledger blockers and open defects alongside authored questions. Changing the ledger revision or replacing the linked requirement matrix flags prior resolutions for recheck. Coverage also checks the retained evidence for current claims. If a retained file has changed, inspect the original export before restoring it.
 
 `compare_project_revisions` replays two revisions and identifies changed decisions, knowledge, identity and builds. `find_changed_requirements` compares saved matrix versions by `from_record_revision` and optionally `to_record_revision`. `evaluate_requirement_coverage` reports missing node links, unresolved questions, stale checkpoints and current recorded passes. The acceptance record and the host's final delivery judgment remain separate.
+
+Use the [verified software recipes](software-recipes.md) to review all requirements, retain a replay record and fail a CI check on incomplete coverage.
 
 ## Handoff and measured acceptance
 

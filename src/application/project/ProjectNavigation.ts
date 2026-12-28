@@ -3,7 +3,11 @@ import { z } from "zod";
 import { inventionArchitecture } from "../../domain/invention/inventionArchitecture.js";
 import { liveClaims } from "../../domain/invention/inventionClaims.js";
 import { replayInventionEvents } from "../../domain/invention/inventionEvents.js";
-import { inventionNodeIdSchema } from "../../domain/invention/inventionLedger.js";
+import {
+  inventionNodeIdSchema,
+  type InventionKnowledge,
+  type InventionLedger,
+} from "../../domain/invention/inventionLedger.js";
 import { projectInvention } from "../../domain/invention/inventionProjection.js";
 import {
   projectDigest,
@@ -20,7 +24,11 @@ import {
   readInventionEvents,
 } from "../../invention/InventionEventLog.js";
 import { loadProjectArchive, selectedProject } from "./ProjectBundles.js";
-import { compareRows, selectionFields } from "./ProjectRequirements.js";
+import {
+  compareRows,
+  pageFields,
+  selectionFields,
+} from "./ProjectRequirements.js";
 import {
   checkExpected,
   latestRequirements,
@@ -90,15 +98,88 @@ const findCheckpoint = async (
   return checkpoint;
 };
 
+const contextInput = z.strictObject({
+  ...selectionFields,
+  view: z
+    .enum(["summary", "architecture", "node", "knowledge"])
+    .default("summary"),
+  node_id: inventionNodeIdSchema.optional(),
+  query: z.string().trim().min(1).max(160).optional(),
+  offset: pageFields.offset.removeDefault().optional(),
+  limit: pageFields.limit.removeDefault().optional(),
+});
+
+const searchKnowledge = (
+  ledger: InventionLedger,
+  input: z.output<typeof contextInput>,
+) => {
+  if (!input.query) throw new Error("Supply a query for view=knowledge.");
+  if (input.node_id && !Object.hasOwn(ledger.nodes, input.node_id))
+    throw new Error("Supply a node_id present in the selected project.");
+  const { offset, limit } = z.object(pageFields).parse(input);
+  const literal = new RegExp(
+    input.query.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"),
+    "iu",
+  );
+  const matches: Record<string, unknown>[] = [];
+  let total = 0;
+  const ids = input.node_id
+    ? [input.node_id]
+    : Object.keys(ledger.nodes).sort();
+  for (const node_id of ids) {
+    const { knowledge, decision } = ledger.nodes[node_id]!;
+    const collect = (
+      field: string,
+      text: string,
+      source?: InventionKnowledge["sources"][number],
+      source_index?: number,
+    ) => {
+      const index = text.search(literal);
+      if (
+        index < 0 &&
+        ![source?.basis, source?.evidence_id].some(
+          (value) => value && literal.test(value),
+        )
+      )
+        return;
+      total++;
+      if (total <= offset || matches.length >= limit) return;
+      const start = Math.max(0, index - 80);
+      const excerpt = text
+        .slice(start, start + 320)
+        .replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/gu, "");
+      matches.push({
+        node_id,
+        field,
+        excerpt,
+        ...(source && { source_index, basis: source.basis }),
+        ...(source?.evidence_id && { evidence_id: source.evidence_id }),
+      });
+    };
+    if (knowledge) {
+      collect("what_it_is", knowledge.what_it_is);
+      collect("what_it_does", knowledge.what_it_does);
+      if (knowledge.how_it_works)
+        collect("how_it_works", knowledge.how_it_works);
+      knowledge.sources.forEach((source, i) =>
+        collect("knowledge.sources", source.reference, source, i),
+      );
+    }
+    if (decision?.kind === "atomic_fact") {
+      collect("statement", decision.statement);
+      decision.sources.forEach((source, i) =>
+        collect("decision.sources", source.reference, source, i),
+      );
+    }
+  }
+  return { total, matches };
+};
+
 export const navigationOperations = [
   projectOperation(
     "get_project_context",
-    "Read explicit workspace or archived revision context with architecture, progress, active claims and the latest checkpoint.",
-    z.strictObject({
-      ...selectionFields,
-      view: z.enum(["summary", "architecture", "node"]).default("summary"),
-      node_id: inventionNodeIdSchema.optional(),
-    }),
+    "Read live or archived project context. Use view=knowledge with a literal query to search node knowledge, atomic facts and citations. Scope by node_id and page with offset and limit.",
+    contextInput,
     true,
     async (input, signal) => {
       const { root, ledger, archive, records } = await selectedProject(
@@ -111,6 +192,16 @@ export const navigationOperations = [
         workspace: root,
         ...(archive && { bundle_sha256: archive.bundle_sha256 }),
       };
+      if (input.view === "knowledge")
+        return { ...base, ...searchKnowledge(ledger, input) };
+      if (
+        input.query !== undefined ||
+        input.offset !== undefined ||
+        input.limit !== undefined
+      )
+        throw new Error(
+          "Use query, offset and limit only with view=knowledge.",
+        );
       if (input.view === "architecture")
         return {
           ...base,

@@ -1,5 +1,16 @@
 {
   "mcpServers": {
+    "rea": {
+      "command": "node",
+      "args": ["./scripts/ia.mjs", "research", "mcp"],
+      "cwd": ".",
+      "startup_timeout_sec": 30
+    },
+    "sculta": {
+      "command": "node",
+      "args": ["./scripts/ia.mjs", "sculta", "mcp"],
+      "cwd": "."
+    },
     "ia": {
       "command": "node",
       "args": ["./scripts/ia.mjs", "mcp"],

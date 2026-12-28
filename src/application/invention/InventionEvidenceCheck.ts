@@ -4,7 +4,7 @@ import type { InventionKnowledge } from "../../domain/invention/inventionLedger.
 import type { InventionResult } from "../../domain/invention/inventionResults.js";
 import { err, ok } from "../../domain/result.js";
 import type { Result } from "../../domain/result.js";
-import { readImmutableEvidenceBundle } from "../EvidenceBundleFiles.js";
+import { readResearchEvidence } from "../ResearchEvidence.js";
 import {
   changeInWorkspace,
   scopeOf,
@@ -19,7 +19,7 @@ export type InventionBundleReader = (
   signal?: AbortSignal,
   resources?: undefined,
   operation?: string,
-) => ReturnType<typeof readImmutableEvidenceBundle>;
+) => ReturnType<typeof readResearchEvidence>;
 
 const refuse = (path: (string | number)[], userMessage: string) =>
   err<AnalysisError>(
@@ -34,7 +34,7 @@ export const checkKnowledgeEvidence = async (
     readonly sources: InventionKnowledge["sources"];
     readonly evidence_bundle?: string;
   },
-  readBundle: InventionBundleReader = readImmutableEvidenceBundle,
+  readBundle: InventionBundleReader = readResearchEvidence,
   signal?: AbortSignal,
 ): Promise<Result<null, AnalysisError>> => {
   const cited = request.sources.flatMap((source, index) =>
@@ -74,7 +74,7 @@ export const recordKnowledgeInWorkspace = async (
     readonly sources: InventionKnowledge["sources"];
     readonly evidence_bundle?: string;
   },
-  readBundle: InventionBundleReader = readImmutableEvidenceBundle,
+  readBundle: InventionBundleReader = readResearchEvidence,
 ): Promise<Result<InventionResult, AnalysisError>> => {
   const evidence = await checkKnowledgeEvidence(request, readBundle);
   if (!evidence.ok) return evidence;

@@ -1,15 +1,17 @@
 import { z } from "zod";
-import { evidenceSchema } from "../domain/evidence.js";
+import { reviewResult } from "../domain/invention/coverageReview.js";
 import { inventionArchitectureSchema } from "../domain/invention/inventionArchitecture.js";
 import { inventionClaimSchema } from "../domain/invention/inventionClaims.js";
 import {
   inventionNodeIdSchema,
   inventionNodeSchema,
+  inventionSourceSchema,
 } from "../domain/invention/inventionLedger.js";
 import { inventionResultSchema } from "../domain/invention/inventionResults.js";
 import {
   attachment,
   projectDigest,
+  projectEvidence,
   projectId,
   projectRecordRevision,
   projectRecords,
@@ -62,6 +64,29 @@ const projectContext = z
       architecture: inventionArchitectureSchema.loose(),
     }),
     z.looseObject({ ...contextFields, node: inventionNodeSchema.loose() }),
+    z.looseObject({
+      ...contextFields,
+      total: count,
+      matches: z
+        .array(
+          z.looseObject({
+            node_id: inventionNodeIdSchema,
+            field: z.enum([
+              "what_it_is",
+              "what_it_does",
+              "how_it_works",
+              "statement",
+              "knowledge.sources",
+              "decision.sources",
+            ]),
+            excerpt: z.string().max(320),
+            source_index: count.optional(),
+            basis: inventionSourceSchema.shape.basis.optional(),
+            evidence_id: inventionSourceSchema.shape.evidence_id,
+          }),
+        )
+        .max(500),
+    }),
   ])
   .meta({ type: "object" });
 
@@ -100,7 +125,7 @@ export const projectOperationOutputs = {
   }),
   import_project_bundle: z.looseObject(archiveSummary),
   get_project_evidence: z.looseObject({
-    evidence: evidenceSchema,
+    evidence: projectEvidence,
     sources: z.array(evidenceLink),
   }),
   get_project_context: projectContext,
@@ -164,12 +189,25 @@ export const projectOperationOutputs = {
     ...revisions,
     requirement_version: projectRevision,
     requirements: count,
+    restore: z
+      .looseObject({
+        from_record_revision: projectRevision,
+        mode: z.enum(["preview", "apply"]),
+        added: z.array(projectId),
+        removed: z.array(projectId),
+        changed: z.array(projectId),
+      })
+      .optional(),
   }),
   evaluate_requirement_coverage: z.looseObject({
     ...revisions,
     requirement_version: projectRevision.nullable(),
     total: count,
     counts: z.record(z.string(), count),
+    findings: z.array(
+      z.strictObject({ status: z.string(), count, action: z.string() }),
+    ),
+    review: reviewResult.optional(),
     requirements: z.array(
       requirement.loose().extend({
         status: z.string(),

@@ -64,7 +64,6 @@ Use the same `tool_creator` operation with `action: "automate"`. The input contr
       "command": ["node", "/opt/IA/examples/tool-agent-codex.mjs"],
       "timeout_ms": 600000
     },
-    "rea_command": ["node", "/opt/rea/scripts/rea.mjs", "mcp"],
     "references": [
       {
         "id": "bounds",
@@ -106,4 +105,4 @@ The first measured round and repeated rounds compare exact JSON outputs with alt
 
 Inspect `.ia/tool-run-*/architecture.md`, `plan.json` and `report.json` and the child design snapshots. A blocked candidate cannot enter the registry. Review the recorded attempts and open requirements, refine the design or reference, and resume. A response with `scope: "toolset"` and `status: "complete"` means provisioning finished. **Return to the parent project.** Build, integrate, verify the files and event log, and check the original acceptance matrix. See [AD-06 through AD-08](../../specs/invention/autonomous-delivery/spec.md).
 
-To reproduce the integration test with the built sibling REA repository and Rust installed, run `node scripts/verify-tool-automation.mjs ../rea/scripts/rea.mjs`. It runs a deterministic fixture agent, live REA analysis and real Rust programs in a temporary workspace. Its relaxed speed threshold tests the workflow independently of host noise. It cannot substantiate a speedup claim.
+Omit `rea_command` to use the bundled research server. Supply the field only to select an explicit alternate launcher. Run `npm run verify:research` after building IA with Rust installed. The test runs a deterministic fixture agent, live REA analysis and real Rust programs in a temporary workspace. Its relaxed speed threshold tests the workflow independently of host noise. It cannot substantiate a speedup claim.

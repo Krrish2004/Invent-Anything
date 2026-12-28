@@ -98,6 +98,7 @@ export type CallerInputPaths = Readonly<
 const evidenceBaseSchema = z
   .object({
     evidence_id: prefixedDigestSchema("ev"),
+    rea_file_format: z.literal(2).exactOptional(),
     subject: subjectSchema.nullable(),
     provider: providerSchema,
     analysis_profile: analysisProfileSchema.nullable(),
@@ -148,9 +149,15 @@ export const validateAnalysisProfileProvider = (
 };
 
 /** Strict, provider-neutral record for one successful public observation. */
-export const evidenceSchema = evidenceBaseSchema.superRefine(
-  validateAnalysisProfileProvider,
-);
+export const evidenceSchema = evidenceBaseSchema
+  .superRefine(validateAnalysisProfileProvider)
+  .refine(
+    (record) => record.rea_file_format === undefined || record.subject !== null,
+    {
+      path: ["subject"],
+      message: "A revision 2 file record requires its subject.",
+    },
+  );
 
 const authenticatedEvidenceSchema = evidenceSchema.superRefine(
   (evidence, context) => {
@@ -272,7 +279,16 @@ export const evidenceSubjectIdentity = (subject: Evidence["subject"]) =>
 export const evidenceSemanticContent = (
   evidence: EvidenceWithoutId,
 ): Record<string, JsonValue> => ({
-  subject: evidenceSubjectIdentity(evidence.subject),
+  subject:
+    evidence.rea_file_format === 2 && evidence.subject
+      ? {
+          kind: "file",
+          sha256: evidence.subject.digest.sha256,
+          format: evidence.subject.format,
+          architecture: evidence.subject.architecture,
+          selection: null,
+        }
+      : evidenceSubjectIdentity(evidence.subject),
   provider: evidence.provider,
   analysis_profile: evidence.analysis_profile,
   predicate_type: evidence.predicate_type,

@@ -100,31 +100,12 @@ it.runIf(supported)(
     const guards = join(root, "isolated commands");
     await mkdir(home);
     await mkdir(guards);
-    const source = await readFile(
-      join(dirname(install), "scripts", "install-source.mjs"),
-      "utf8",
-    );
-    const revision = /const reaRevision = "([a-f0-9]{40})"/.exec(source)?.[1];
-    expect(revision).toBeDefined();
     const nodeModules = fileURLToPath(
       new URL("../../../node_modules", import.meta.url),
     );
     await writeFile(
       join(guards, "git"),
-      `#!/bin/sh
-set -eu
-test "$1" = -C
-case "$3" in
-  init|fetch) ;;
-  checkout)
-    mkdir -p "$2/scripts" "$2/skills/reverse-engineer-anything"
-    printf '%s\n' 'console.log(JSON.stringify({healthy:true,server:{name:"rea",version:"fixture"},inventory:{tools:{observed:1}}}));' > "$2/scripts/rea.mjs"
-    printf '%s\n' '# REA fixture skill' > "$2/skills/reverse-engineer-anything/SKILL.md"
-    ;;
-  rev-parse) printf '%s\n' '${revision}' ;;
-  *) exit 97 ;;
-esac
-`,
+      "#!/bin/sh\necho unexpected Git operation >&2\nexit 97\n",
       { mode: 0o700 },
     );
     await writeFile(
@@ -132,11 +113,13 @@ esac
       `#!/bin/sh
 set -eu
 case "$1" in
-  ci) ln -s "$IA_FIXTURE_NODE_MODULES" node_modules ;;
+  ci) test ! -e node_modules; ln -s "$IA_FIXTURE_NODE_MODULES" node_modules ;;
   run)
     test "$2" = build
     if [ -f scripts/ia.mjs ]; then
       test -f .codex-plugin/plugin.json
+      test -f native/coverage/src/lib.rs
+      test ! -d native/coverage/target
       test -f mcp.json
       test -f .claude/agents/ia-builder.md
       test -f docs/specs/invention/autonomous-delivery/spec.md
@@ -144,6 +127,15 @@ case "$1" in
       test -d docs/guides/invention
       mkdir -p dist
       printf '%s\n' 'export function runEntrypoint() { console.log(JSON.stringify({ok:true,server:{name:"ia",version:"fixture"},tools:{observed:1}})); }' > dist/main.js
+    else
+      test -f scripts/rea.mjs
+      test -f src/main.ts
+      test -f native/windows/src/process_sample.cc
+      test -f package-lock.json
+      test -f turbo.json
+      mkdir -p skills/reverse-engineer-anything
+      cp .agents/skills/reverse-engineer-anything/SKILL.md skills/reverse-engineer-anything/
+      printf '%s\n' 'console.log(JSON.stringify({healthy:true,server:{name:"rea",version:"fixture"},inventory:{tools:{observed:1}}}));' > scripts/rea.mjs
     fi
     ;;
   *) exit 97 ;;
@@ -192,11 +184,14 @@ esac
       join(dirname(releases), "current", "bin", "ia"),
     );
     expect(await readdir(releases)).toHaveLength(1);
+    expect(
+      await readFile(join(dirname(releases), "current", ".ia-release"), "utf8"),
+    ).toBe(`local local ${process.execPath}\n`);
   },
 );
 
 it.runIf(supported)(
-  "releases the install lock and discards the stage after an interrupted REA fetch",
+  "releases the install lock and discards the stage after an interrupted bundled REA dependency install",
   async () => {
     const root = await createTestTempDirectory("ia-source-stop-");
     const bin = join(root, "test-bin");
@@ -204,9 +199,27 @@ it.runIf(supported)(
     await writeFile(
       join(bin, "git"),
       `#!/bin/sh
+set -eu
+revision=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+if [ "$1" = ls-remote ]; then echo "$revision"; exit 0; fi
+test "$1" = -C
+test "$(basename "$2")" = ia
 case "$3" in
-  init) exit 0 ;;
-  fetch) kill -INT "$PPID"; exec sleep 15 ;;
+  init) ;;
+  fetch) test "$6" = https://github.com/Krrish2004/Invent-Anything.git ;;
+  checkout) mkdir -p "$2/research/scripts"; touch "$2/research/scripts/rea.mjs" ;;
+  rev-parse) echo "$revision" ;;
+  *) exit 97 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    await writeFile(
+      join(bin, "npm"),
+      `#!/bin/sh
+test "$(basename "$PWD")" = rea && test -f scripts/rea.mjs || exit 97
+case "$1" in
+  ci) kill -INT "$PPID"; exec sleep 15 ;;
   *) exit 97 ;;
 esac
 `,
@@ -219,7 +232,7 @@ esac
     await expect(
       execute(
         process.execPath,
-        [join(dirname(install), "scripts/install-source.mjs"), "--local"],
+        [join(dirname(install), "scripts/install-source.mjs")],
         { env, timeout: 10000 },
       ),
     ).rejects.toMatchObject({

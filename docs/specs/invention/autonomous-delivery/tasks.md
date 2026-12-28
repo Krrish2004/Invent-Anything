@@ -24,4 +24,7 @@ Record the tested revision, input, provider and model, authorization and resourc
 
 ## Engineering harness qualification
 
+- [x] Compare all 303 research tools, six prompts and the evidence template through the direct and IA launchers. Verify cold discovery, real JavaScript evidence export and Rust tool reuse. See the [integration record](../../../development/capabilities.md).
+- [x] Exercise Sculta-Pipe strict evaluation, persistent edits, rollback, critique and journaling via IA. Verify the browser engine offline with Chromium. See the [verification commands](../../../development/release.md).
+
 Track adapter, installation, release and project-record checks in the [implementation matrix](../../../development/engineering-status.md). These checks exercise the harness. Keep the project-scale demonstrations above open until their own evidence is available.

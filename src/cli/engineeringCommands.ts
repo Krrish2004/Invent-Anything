@@ -134,6 +134,12 @@ function registerProjectCommands(cli: CliInstance, logger: Logger) {
               request.value,
               signal,
             );
+            if (
+              operation.name === "evaluate_requirement_coverage" &&
+              result.ok &&
+              failedReview.safeParse(result.value).success
+            )
+              process.exitCode ||= 1;
             return result.ok
               ? result.value
               : projectAnalysisError(result.error);
@@ -142,6 +148,10 @@ function registerProjectCommands(cli: CliInstance, logger: Logger) {
     });
   }
 }
+
+const failedReview = z.object({
+  review: z.object({ passed: z.literal(false) }),
+});
 
 function recoverConfig(logger: Logger, apply: boolean) {
   return logCliCommand(logger, "config", async () => {

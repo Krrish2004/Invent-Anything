@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { researchServer } from "./ResearchRuntime.js";
 import { z } from "zod";
 import { relative, join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -10,7 +9,7 @@ import type {
   Automation,
   Reference,
 } from "../domain/invention/toolAutomation.js";
-import { readImmutableEvidenceBundle } from "../application/EvidenceBundleFiles.js";
+import { readResearchEvidence } from "../application/ResearchEvidence.js";
 
 /** Use a separate REA session so exporting evidence never touches the host's investigation. */
 async function analyze(
@@ -34,19 +33,10 @@ async function analyze(
     throw new Error(
       "REA must examine the pinned JavaScript entry in the selected application.",
     );
-  // Windows cannot spawn the managed batch launcher directly over stdio.
-  const [requested, ...args] = config.rea_command ?? ["rea", "mcp"];
-  const paired =
-    process.platform === "win32" &&
-    config.rea_command === undefined &&
-    existsSync(new URL("../../../.ia-release", import.meta.url));
-  const command = paired ? process.execPath : requested;
-  if (paired)
-    args.unshift(
-      fileURLToPath(new URL("../../../rea/scripts/rea.mjs", import.meta.url)),
-    );
   const client = new Client({ name: "ia-tool-research", version: "1" });
-  const transport = new StdioClientTransport({ command: command!, args });
+  const transport = new StdioClientTransport(
+    researchServer(config.rea_command),
+  );
   const options = { timeout: 120000, ...(signal ? { signal } : {}) };
   const evidence_bundle = join(
     directory,
@@ -101,7 +91,7 @@ export async function researchTool(
     directory,
     signal,
   );
-  const result = await readImmutableEvidenceBundle(
+  const result = await readResearchEvidence(
     evidence_bundle,
     signal,
     undefined,
@@ -122,8 +112,13 @@ export async function researchTool(
   const identity = z.object({
     identity: z.object({ artifact_sha256: z.literal(ref.sha256) }),
   });
+  const subject = record.subject;
+  const subjectDigest =
+    subject && "identity" in subject
+      ? subject.identity.kind === "file" && subject.identity.sha256
+      : subject?.digest.sha256;
   const matched =
-    record.subject?.digest?.sha256 === ref.sha256 ||
+    subjectDigest === ref.sha256 ||
     (record.operation === "analyze_javascript_application" &&
       graph.success &&
       graph.data.graph.nodes.some((n) => identity.safeParse(n).success));
